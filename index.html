@@ -1323,6 +1323,10 @@
           return;
         }
         try { localStorage.setItem(GEMINI_KEY_STORAGE, k); } catch (err) {}
+        if (getGasApiUrl() || (typeof google !== 'undefined' && google.script)) {
+          gasCall('saveSettings', { geminiApiKey: k });
+          serverHasGeminiKey = true;
+        }
         idScanHelpModal.classList.add('hidden');
         idScanHelpModal.classList.remove('flex');
         showToast('บันทึก Gemini API Key แล้ว กดถ่ายภาพบัตรได้เลย');
@@ -2139,7 +2143,16 @@
 
       const LOGO_STORAGE_KEY = 'mcatt_logo_data_2569';
       const BRAND_STORAGE_KEY = 'mcatt_brand_settings_2569';
+      // วางลิงก์ Web App API (/exec) ตรงนี้ครั้งเดียวก่อนอัปขึ้น GitHub Pages เพื่อให้ทุกเครื่องซิงก์และสแกนบัตรได้ทันที
+      const DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwiWmMWXvmuZ0VVlSe8V--Gaecq3NyMaRiRwGTSUHJ8Hu6M1iQjwPCwy6W3r9UMsNVK/exec';
       const GAS_API_KEY = 'mcatt_gas_api_url_2569';
+      let serverHasGeminiKey = false;
+      try {
+        const urlApi = new URLSearchParams(window.location.search).get('api');
+        if (urlApi && urlApi.startsWith('https://script.google.com/')) {
+          localStorage.setItem(GAS_API_KEY, urlApi.trim());
+        }
+      } catch (e) {}
       const GEMINI_KEY_STORAGE = 'mcatt_gemini_api_key_2569';
       const QUEUE_KEY = 'mcatt_offline_queue_2569';
 
@@ -2162,7 +2175,7 @@
       }
 
       function getGasApiUrl() {
-        try { return localStorage.getItem(GAS_API_KEY) || ''; } catch (e) { return ''; }
+        try { return localStorage.getItem(GAS_API_KEY) || DEFAULT_GAS_API_URL || ''; } catch (e) { return DEFAULT_GAS_API_URL || ''; }
       }
       function getGeminiKey() {
         try { return localStorage.getItem(GEMINI_KEY_STORAGE) || ''; } catch (e) { return ''; }
@@ -2226,7 +2239,11 @@
         document.getElementById('brandEventInput').value = brand.eventTitle;
         document.getElementById('newPasscodeInput').value = '';
         document.getElementById('gasApiUrlInput').value = getGasApiUrl();
-        document.getElementById('geminiKeyInput').value = getGeminiKey();
+        const gkInput = document.getElementById('geminiKeyInput');
+        gkInput.value = getGeminiKey();
+        gkInput.placeholder = serverHasGeminiKey
+          ? 'ตั้งค่าไว้บนเซิร์ฟเวอร์แล้ว (ใช้ร่วมกันทุกเครื่อง)'
+          : 'วาง AIza... เพื่อบันทึกใช้ร่วมกันทุกเครื่อง';
         document.getElementById('logoUrlInput').value = getSavedLogo().startsWith('http') ? getSavedLogo() : '';
         logoModal.classList.remove('hidden');
         logoModal.classList.add('flex');
@@ -2296,7 +2313,13 @@
         }
         applyLogoToHeader();
         const savedLogo = getSavedLogo();
-        gasCall('saveSettings', { title, subtitle, eventTitle, logo: savedLogo, passcode });
+        const gKeyToSend = document.getElementById('geminiKeyInput').value.trim();
+        const settingsPayload = { title, subtitle, eventTitle, logo: savedLogo, passcode };
+        if (gKeyToSend) {
+          settingsPayload.geminiApiKey = gKeyToSend;
+          serverHasGeminiKey = true;
+        }
+        gasCall('saveSettings', settingsPayload);
         logoModal.classList.add('hidden');
         logoModal.classList.remove('flex');
         showToast('บันทึกการตั้งค่าและซิงก์แล้ว');
@@ -2520,6 +2543,9 @@
       function applyRemoteBundle(remote) {
         if (!remote) return;
         if (remote.settings) {
+          if (typeof remote.settings.hasGeminiKey === 'boolean') {
+            serverHasGeminiKey = remote.settings.hasGeminiKey;
+          }
           try {
             localStorage.setItem(BRAND_STORAGE_KEY, JSON.stringify({
               title: remote.settings.title,
