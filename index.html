@@ -1,0 +1,2357 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MCATT ระดับอำเภอ — ระบบปฏิบัติการภาคสนาม (16 ธ.ค. 2569)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Kanit', 'Sarabun', sans-serif;
+      background-color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-sarabun {
+      font-family: 'Sarabun', 'Kanit', sans-serif;
+    }
+    .tab-panel {
+      display: none;
+    }
+    .tab-panel.active {
+      display: block;
+      animation: fadeIn 0.18s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Custom scrollbar for clean mobile feel */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    @page {
+      size: A4 portrait;
+      margin: 14mm;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      #appShell { display: none !important; }
+      #printArea { display: block !important; }
+      body { background: #fff !important; padding: 0 !important; }
+    }
+  </style>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#059669" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+</head>
+<body class="text-slate-800 antialiased pb-24">
+
+  <!-- App Container (Mobile-first centered shell on wide screens) -->
+  <div id="appShell" class="max-w-lg mx-auto min-h-screen bg-slate-50 shadow-xl flex flex-col relative">
+
+    <!-- Sticky Header -->
+    <header class="sticky top-0 z-30 bg-gradient-to-r from-slate-900 via-slate-800 to-emerald-900 text-white px-4 py-3 shadow-md no-print">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button id="btnOpenLogoModal" type="button" title="ตั้งค่าโลโก้หน่วยงาน" class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shrink-0 overflow-hidden hover:ring-2 hover:ring-amber-300 transition">
+            <img id="headerLogoImg" src="" alt="โลโก้" class="w-full h-full object-contain hidden bg-white p-0.5" />
+            <i id="headerLogoIcon" data-lucide="heart-handshake" class="w-5 h-5 text-emerald-300"></i>
+          </button>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 id="headerMainTitle" class="text-sm sm:text-base font-semibold tracking-tight truncate">ทีม MCATT อ.ท่าสองยาง</h1>
+              <span class="px-1.5 py-0.5 text-[10px] font-medium rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30 shrink-0">16 ธ.ค. 69</span>
+            </div>
+            <p id="headerSubTitle" class="text-[10px] sm:text-[11px] text-slate-300 truncate">พิธีถวายดอกไม้จันทน์ฯ สมเด็จพระพันปีหลวง</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnOpenAdminLock" type="button" title="ตั้งค่าโลโก้และชื่อระบบ" class="flex items-center justify-center w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition text-amber-200 border border-white/15">
+            <i data-lucide="lock" class="w-4 h-4"></i>
+          </button>
+          <button id="btnOpenSosModal" type="button" class="flex items-center gap-1 bg-rose-600 hover:bg-rose-500 active:scale-95 transition text-white text-xs font-medium px-2.5 py-2 rounded-xl shadow-sm">
+            <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
+            <span>1323</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Active Operator Bar -->
+    <div id="activeOperatorBar" class="bg-emerald-950 text-emerald-100 px-4 py-1.5 text-[11px] flex items-center justify-between gap-2 no-print">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <i data-lucide="user-check" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+        <span class="truncate">ผู้ปฏิบัติงาน: <strong id="activeOperatorName" class="text-white">ยังไม่ได้เลือก (กรุณาเช็กอิน)</strong></span>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnSyncQueue" type="button" class="px-2 py-0.5 rounded-lg bg-emerald-800/80 border border-emerald-600/60 text-[10px] font-medium hover:bg-emerald-700 transition">
+          <span id="syncStatusText">พร้อมใช้งาน</span>
+        </button>
+        <select id="activeOperatorSelect" class="bg-emerald-900/90 text-white border border-emerald-700 rounded-lg px-2 py-0.5 text-[11px] max-w-[120px] focus:outline-none">
+          <option value="">-- สลับผู้ปฏิบัติงาน --</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 px-4 py-4 space-y-4">
+
+      <!-- TAB 1: เช็กความพร้อม & ทีมงาน -->
+      <section id="panel-readiness" class="tab-panel active space-y-4">
+        <!-- Mission Status Banner -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <h2 class="text-sm font-semibold text-slate-800">ความพร้อมก่อนออกปฏิบัติงาน</h2>
+              <p class="text-xs text-slate-500">ตรวจสอบบุคลากร การแต่งกาย และเวชภัณฑ์ประจำจุด</p>
+            </div>
+            <span id="readinessPercentBadge" class="text-sm font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">0%</span>
+          </div>
+          <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+            <div id="readinessProgressBar" class="bg-emerald-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Staff Info -->
+        <form id="readinessForm" class="space-y-4">
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+            <h3 class="text-sm font-semibold text-slate-800 flex items-center gap-2">
+              <i data-lucide="user-check" class="w-4 h-4 text-emerald-600"></i>
+              ข้อมูลผู้ปฏิบัติงาน
+            </h3>
+            <div>
+              <label for="staffName" class="block text-xs font-medium text-slate-600 mb-1">ชื่อ-สกุล ผู้ปฏิบัติงาน</label>
+              <input id="staffName" type="text" required placeholder="เช่น พว.สมหญิง ใจดี / อสม.มานะ" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="staffRole" class="block text-xs font-medium text-slate-600 mb-1">บทบาท / ทีม</label>
+                <select id="staffRole" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                  <option value="ทีมสหวิชาชีพ (แพทย์/พยาบาล/นักจิตฯ)">ทีมสหวิชาชีพ (แพทย์/พยาบาล/นักจิตฯ)</option>
+                  <option value="เครือข่าย อสม. ทีมเดินเท้า">เครือข่าย อสม. ทีมเดินเท้า</option>
+                  <option value="ทีมสนับสนุน & ประสานงานส่งต่อ">ทีมสนับสนุน &amp; ประสานงานส่งต่อ</option>
+                </select>
+              </div>
+              <div>
+                <label for="staffStation" class="block text-xs font-medium text-slate-600 mb-1">จุดประจำการ</label>
+                <select id="staffStation" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                  <option value="เต็นท์/มุมปรึกษาส่วนตัว">เต็นท์/มุมปรึกษาส่วนตัว</option>
+                  <option value="จุดพักคอยประชาชน">จุดพักคอยประชาชน</option>
+                  <option value="ทีมเดินเท้าลาดตระเวน">ทีมเดินเท้าลาดตระเวน</option>
+                  <option value="ศูนย์บัญชาการอำเภอ">ศูนย์บัญชาการอำเภอ</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label for="staffTambon" class="block text-xs font-medium text-slate-600 mb-1">พื้นที่รับผิดชอบ (ตำบล อ.ท่าสองยาง)</label>
+              <select id="staffTambon" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                  <option value="ต.ท่าสองยาง">ต.ท่าสองยาง</option>
+                  <option value="ต.แม่ต้าน">ต.แม่ต้าน</option>
+                  <option value="ต.แม่สอง">ต.แม่สอง</option>
+                  <option value="ต.แม่หละ">ต.แม่หละ</option>
+                  <option value="ต.แม่วะหลวง">ต.แม่วะหลวง</option>
+                  <option value="ต.แม่อุสุ">ต.แม่อุสุ</option>
+              </select>
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-medium text-slate-600">ลายเซ็นผู้ปฏิบัติงาน (ใช้แนบใบส่งต่อ/รายงาน A4)</label>
+                <button id="btnClearSig" type="button" class="text-[11px] text-rose-600 hover:underline">ล้างลายเซ็น</button>
+              </div>
+              <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 overflow-hidden touch-none">
+                <canvas id="staffSigPad" class="w-full h-24 block cursor-crosshair"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Checklist 1: บุคลากรและการแต่งกาย -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-semibold text-slate-800 flex items-center gap-2">
+                <span class="w-5 h-5 rounded-full bg-slate-800 text-white text-xs flex items-center justify-center">1</span>
+                บุคลากรและการแต่งกาย
+              </h3>
+              <button type="button" id="btnCheckAllReady" class="text-xs font-medium text-emerald-700 hover:underline">ติ๊กครบทั้งหมด</button>
+            </div>
+            <label class="flex items-start gap-3 p-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50/50 cursor-pointer border border-slate-100">
+              <input type="checkbox" class="readiness-chk mt-0.5 w-4 h-4 accent-emerald-600 rounded" data-label="ชุดสุภาพไว้ทุกข์สีดำ" />
+              <span class="text-xs sm:text-sm text-slate-700">สวมชุดสุภาพไว้ทุกข์สีดำเรียบร้อย</span>
+            </label>
+            <label class="flex items-start gap-3 p-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50/50 cursor-pointer border border-slate-100">
+              <input type="checkbox" class="readiness-chk mt-0.5 w-4 h-4 accent-emerald-600 rounded" data-label="บัตร/เสื้อกั๊ก MCATT" />
+              <span class="text-xs sm:text-sm text-slate-700">พกบัตรประจำตัว / สวมเสื้อกั๊ก MCATT</span>
+            </label>
+            <label class="flex items-start gap-3 p-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50/50 cursor-pointer border border-slate-100">
+              <input type="checkbox" class="readiness-chk mt-0.5 w-4 h-4 accent-emerald-600 rounded" data-label="ทราบรอบพักและจุดส่งต่อ" />
+              <span class="text-xs sm:text-sm text-slate-700">ทราบจุดตั้งเต็นท์ จุดพักคอย และช่องทางส่งต่อฉุกเฉิน</span>
+            </label>
+          </div>
+
+          <!-- Checklist 2: อุปกรณ์และเวชภัณฑ์ -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2.5">
+            <h3 class="text-sm font-semibold text-slate-800 flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-slate-800 text-white text-xs flex items-center justify-center">2</span>
+              อุปกรณ์และเวชภัณฑ์
+            </h3>
+            <label class="flex items-start gap-3 p-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50/50 cursor-pointer border border-slate-100">
+              <input type="checkbox" class="readiness-chk mt-0.5 w-4 h-4 accent-emerald-600 rounded" data-label="แบบประเมิน ST-5 / 2Q / 9Q" />
+              <span class="text-xs sm:text-sm text-slate-700">เตรียมแบบประเมิน ST-5 / 2Q / 9Q (สำรองกระดาษ+แอป)</span>
+            </label>
+            <label class="flex items-start gap-3 p-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50/50 cursor-pointer border border-slate-100">
+              <input type="checkbox" class="readiness-chk mt-0.5 w-4 h-4 accent-emerald-600 rounded" data-label="ยาฉีดเวชฉุกเฉิน" />
+              <span class="text-xs sm:text-sm text-slate-700">ชุดยาฉีดเวชฉุกเฉิน &amp; อุปกรณ์ปฐมพยาบาลเบื้องต้นครบ</span>
+            </label>
+            <label class="flex items-start gap-3 p-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50/50 cursor-pointer border border-slate-100">
+              <input type="checkbox" class="readiness-chk mt-0.5 w-4 h-4 accent-emerald-600 rounded" data-label="ป้ายสายด่วน 1323" />
+              <span class="text-xs sm:text-sm text-slate-700">ป้ายสายด่วนสุขภาพจิต 1323 ประจำจุดบริการ</span>
+            </label>
+            <label class="flex items-start gap-3 p-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50/50 cursor-pointer border border-slate-100">
+              <input type="checkbox" class="readiness-chk mt-0.5 w-4 h-4 accent-emerald-600 rounded" data-label="วิทยุสื่อสาร & พาวเวอร์แบงก์" />
+              <span class="text-xs sm:text-sm text-slate-700">วิทยุสื่อสารทดสอบสัญญาณแล้ว + พาวเวอร์แบงก์เต็ม</span>
+            </label>
+          </div>
+
+          <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] transition text-white font-semibold py-3.5 rounded-2xl shadow-md flex items-center justify-center gap-2">
+            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+            <span>บันทึกเช็กอินเข้าประจำจุด</span>
+          </button>
+        </form>
+
+        <!-- หมวด 5: ดูแลใจผู้ปฏิบัติงาน & รอบพักหมุนเวียน -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-slate-800 flex items-center gap-2">
+              <i data-lucide="coffee" class="w-4 h-4 text-amber-600"></i>
+              ดูแลใจผู้ปฏิบัติงาน (รอบพัก &amp; Debriefing)
+            </h3>
+            <button id="btnOpenDebriefModal" type="button" class="text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-lg hover:bg-amber-100">
+              บันทึก Debriefing
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 text-center text-xs">
+            <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+              <div class="font-semibold text-emerald-900">รอบที่ 1 (พิธีถวายดอกไม้จันทน์)</div>
+              <div class="text-[11px] text-emerald-700 font-medium">เวลา 09.00 – 16.00 น.</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-100 border border-slate-200">
+              <div class="font-semibold text-slate-800">รอบที่ 2 (บำเพ็ญกุศลเถ้าดอกไม้จันทน์)</div>
+              <div class="text-[11px] text-slate-600 font-medium">เวลา 18.00 – 21.30 น.</div>
+            </div>
+          </div>
+          <div id="checkinList" class="space-y-2 pt-1"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: แบบประเมิน ST-5 / 2Q / 9Q -->
+      <section id="panel-screening" class="tab-panel space-y-4">
+        <!-- Client Profile -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+          <h2 class="text-sm font-semibold text-slate-800 flex items-center gap-2">
+            <i data-lucide="clipboard-list" class="w-4 h-4 text-emerald-600"></i>
+            ข้อมูลผู้รับบริการ (คัดกรองสุขภาพจิต)
+          </h2>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="col-span-2">
+              <label for="clientName" class="block text-xs font-medium text-slate-600 mb-1">ชื่อ-สกุล / รหัสอ้างอิง</label>
+              <input id="clientName" type="text" placeholder="เช่น นาย ก. หรือ เคส-005" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="clientAge" class="block text-xs font-medium text-slate-600 mb-1">อายุ (ปี)</label>
+              <input id="clientAge" type="number" min="1" max="120" placeholder="เช่น 58" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="clientGroup" class="block text-xs font-medium text-slate-600 mb-1">กลุ่มเป้าหมาย / เปราะบาง</label>
+              <select id="clientGroup" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="ประชาชนทั่วไป">ประชาชนทั่วไป</option>
+                <option value="ผู้สูงอายุ (60 ปีขึ้นไป)">ผู้สูงอายุ (60 ปีขึ้นไป)</option>
+                <option value="ผู้ป่วยโรคเรื้อรัง/เปราะบาง">ผู้ป่วยโรคเรื้อรัง/เปราะบาง</option>
+                <option value="ผู้พิการ">ผู้พิการ</option>
+                <option value="ผู้มีภาวะโศกเศร้า/สูญเสีย">ผู้มีภาวะโศกเศร้า/สูญเสีย</option>
+              </select>
+            </div>
+            <div>
+              <label for="clientStation" class="block text-xs font-medium text-slate-600 mb-1">จุดที่คัดกรอง</label>
+              <select id="clientStation" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="เต็นท์/มุมปรึกษาส่วนตัว">เต็นท์/มุมปรึกษาส่วนตัว</option>
+                <option value="จุดพักคอยประชาชน">จุดพักคอยประชาชน</option>
+                <option value="ทีมเดินเท้าภาคสนาม">ทีมเดินเท้าภาคสนาม</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label for="clientTambon" class="block text-xs font-medium text-slate-600 mb-1">ภูมิลำเนา / ตำบล (อ.ท่าสองยาง)</label>
+            <select id="clientTambon" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                  <option value="ต.ท่าสองยาง">ต.ท่าสองยาง</option>
+                  <option value="ต.แม่ต้าน">ต.แม่ต้าน</option>
+                  <option value="ต.แม่สอง">ต.แม่สอง</option>
+                  <option value="ต.แม่หละ">ต.แม่หละ</option>
+                  <option value="ต.แม่วะหลวง">ต.แม่วะหลวง</option>
+                  <option value="ต.แม่อุสุ">ต.แม่อุสุ</option>
+            </select>
+          </div>
+          <div>
+            <label for="clientRound" class="block text-xs font-medium text-slate-600 mb-1">รอบเวลาปฏิบัติการ (16 ธ.ค. 2569)</label>
+            <select id="clientRound" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="รอบที่ 1 (09.00 – 16.00 น.)">รอบที่ 1 (09.00 – 16.00 น.)</option>
+              <option value="รอบที่ 2 (18.00 – 21.30 น.)">รอบที่ 2 (18.00 – 21.30 น.)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Auto 8Q Trigger Banner (shown when 9Q >= 7 or item 9 > 0) -->
+        <div id="auto8QAlertBanner" class="hidden p-3 rounded-2xl bg-rose-50 border border-rose-300 text-xs text-rose-900 flex items-center justify-between gap-2">
+          <div>
+            <div class="font-bold text-rose-800">⚠️ พบเกณฑ์ต้องประเมิน 8Q (9Q ≥ 7 หรือข้อ 9 &gt; 0)</div>
+            <div class="text-[11px]">กรุณาประเมินแนวโน้มการฆ่าตัวตาย 8 คำถาม (8Q) ต่อทันที</div>
+          </div>
+          <button id="btnJumpTo8Q" type="button" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white font-semibold shrink-0 hover:bg-rose-700">ทำ 8Q</button>
+        </div>
+
+        <!-- Tool Selector Pills -->
+        <div class="grid grid-cols-4 gap-1.5 bg-slate-200/70 p-1 rounded-2xl">
+          <button type="button" data-tool="st5" class="tool-tab-btn py-2 text-xs font-semibold rounded-xl bg-white text-emerald-700 shadow-sm transition">
+            ST-5
+          </button>
+          <button type="button" data-tool="q2" class="tool-tab-btn py-2 text-xs font-semibold rounded-xl text-slate-600 transition">
+            2Q
+          </button>
+          <button type="button" data-tool="q9" class="tool-tab-btn py-2 text-xs font-semibold rounded-xl text-slate-600 transition">
+            9Q
+          </button>
+          <button type="button" data-tool="q8" class="tool-tab-btn py-2 text-xs font-semibold rounded-xl text-slate-600 transition">
+            8Q
+          </button>
+        </div>
+
+        <!-- ST-5 Section -->
+        <div id="tool-st5" class="tool-panel space-y-3">
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-semibold text-slate-800">แบบประเมินความเครียด (ST-5)</h3>
+                <p class="text-[11px] text-slate-500">อาการในระยะ 2–4 สัปดาห์ที่ผ่านมา (กรมสุขภาพจิต)</p>
+              </div>
+              <div class="text-right">
+                <span class="text-xs text-slate-500">คะแนน</span>
+                <div id="st5ScoreDisplay" class="text-lg font-bold text-emerald-700">0 / 15</div>
+              </div>
+            </div>
+            <div id="st5QuestionsContainer" class="space-y-3"></div>
+            <div id="st5ResultBox" class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+              <!-- Live ST-5 interpretation -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 2Q Section -->
+        <div id="tool-q2" class="tool-panel hidden space-y-3">
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+            <div>
+              <h3 class="text-sm font-semibold text-slate-800">แบบคัดกรองโรคซึมเศร้า 2 คำถาม (2Q)</h3>
+              <p class="text-[11px] text-slate-500">ใน 2 สัปดาห์ที่ผ่านมา รวมวันนี้ ท่านมีอาการเหล่านี้หรือไม่</p>
+            </div>
+            <div id="q2QuestionsContainer" class="space-y-3"></div>
+            <div id="q2ResultBox" class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+              <!-- Live 2Q interpretation -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 9Q Section -->
+        <div id="tool-q9" class="tool-panel hidden space-y-3">
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-semibold text-slate-800">แบบประเมินโรคซึมเศร้า 9 คำถาม (9Q)</h3>
+                <p class="text-[11px] text-slate-500">ในช่วง 2 สัปดาห์ที่ผ่านมารวมทั้งวันนี้ มีอาการบ่อยแค่ไหน</p>
+              </div>
+              <div class="text-right">
+                <span class="text-xs text-slate-500">คะแนน</span>
+                <div id="q9ScoreDisplay" class="text-lg font-bold text-emerald-700">0 / 27</div>
+              </div>
+            </div>
+            <div id="q9QuestionsContainer" class="space-y-3"></div>
+            <div id="q9ResultBox" class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+              <!-- Live 9Q interpretation -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 8Q Section -->
+        <div id="tool-q8" class="tool-panel hidden space-y-3">
+          <div class="bg-white rounded-2xl p-4 border border-rose-200 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-semibold text-rose-900">แบบประเมินการฆ่าตัวตาย 8 คำถาม (8Q)</h3>
+                <p class="text-[11px] text-slate-500">ช่วง 1 เดือนที่ผ่านมารวมวันนี้ (ยกเว้นข้อ 8 ตลอดชีวิต)</p>
+              </div>
+              <div class="text-right">
+                <span class="text-xs text-slate-500">คะแนน</span>
+                <div id="q8ScoreDisplay" class="text-lg font-bold text-rose-700">0 / 52</div>
+              </div>
+            </div>
+            <div id="q8QuestionsContainer" class="space-y-3"></div>
+            <div id="q8ResultBox" class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900"></div>
+          </div>
+        </div>
+
+        <!-- หมวด 5 & หมวด 6 Checkboxes (รวมกับฟอร์มลงทะเบียน/คัดกรอง) -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+          <div>
+            <h3 class="text-sm font-semibold text-slate-800">หมวด 5 ประเมินสุขภาพจิต (ติ๊กภาวะที่พบ)</h3>
+            <p class="text-[11px] text-slate-500">ระบบติ๊กให้อัตโนมัติตามผล ST-5/2Q/9Q และปรับแก้เพิ่มเติมได้</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <input type="checkbox" name="scr_cat5" value="c5_1" class="accent-emerald-600 w-4 h-4" />
+              <span>5.1 Hyperventilation</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <input type="checkbox" name="scr_cat5" value="c5_2" class="accent-emerald-600 w-4 h-4" />
+              <span>5.2 ปฏิกิริยาโศกเศร้า</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <input type="checkbox" name="scr_cat5" value="c5_3" class="accent-emerald-600 w-4 h-4" />
+              <span>5.3 เสี่ยงซึมเศร้า</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <input type="checkbox" name="scr_cat5" value="c5_4" class="accent-emerald-600 w-4 h-4" />
+              <span>5.4 เสี่ยงฆ่าตัวตาย</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <input type="checkbox" name="scr_cat5" value="c5_5" class="accent-emerald-600 w-4 h-4" />
+              <span>5.5 ภาวะเครียด</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <input type="checkbox" name="scr_cat5" value="c5_6" class="accent-emerald-600 w-4 h-4" />
+              <span>5.6 โรคทางจิตเวช</span>
+            </label>
+          </div>
+
+          <div class="pt-2 border-t border-slate-100">
+            <h3 class="text-sm font-semibold text-slate-800 mb-2">หมวด 6 การดูแลสุขภาพจิต (ติ๊กการดูแลที่ให้)</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+              <label class="flex items-center gap-2 p-2 rounded-xl bg-sky-50/70 border border-sky-200 cursor-pointer">
+                <input type="checkbox" name="scr_cat6" value="c6_1" class="accent-sky-600 w-4 h-4" />
+                <span>6.1 ปฐมพยาบาลทางจิตใจ (PFA)</span>
+              </label>
+              <label class="flex items-center gap-2 p-2 rounded-xl bg-sky-50/70 border border-sky-200 cursor-pointer">
+                <input type="checkbox" name="scr_cat6" value="c6_2" class="accent-sky-600 w-4 h-4" />
+                <span>6.2 การให้คำปรึกษา</span>
+              </label>
+              <label class="flex items-center gap-2 p-2 rounded-xl bg-sky-50/70 border border-sky-200 cursor-pointer">
+                <input type="checkbox" name="scr_cat6" value="c6_3" class="accent-sky-600 w-4 h-4" />
+                <span>6.3 ส่งพบจิตแพทย์</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Save Screening Actions -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2.5">
+          <label class="flex items-center gap-2.5 cursor-pointer">
+            <input id="flagUrgentReferral" type="checkbox" class="w-4 h-4 accent-rose-600 rounded" />
+            <span class="text-xs sm:text-sm font-medium text-rose-700">ส่งต่อฉุกเฉิน / ประเมิน 8Q และติดตามเยี่ยมบ้าน</span>
+          </label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="btnResetScreening" type="button" class="py-3 rounded-xl border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-100">
+              ล้างแบบประเมิน
+            </button>
+            <button id="btnSaveScreening" type="button" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm flex items-center justify-center gap-1.5">
+              <i data-lucide="save" class="w-4 h-4"></i>
+              <span>บันทึกผลคัดกรอง</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: บันทึก 3 ส. (ปฐมพยาบาลทางใจ) -->
+      <section id="panel-care3s" class="tab-panel space-y-4">
+        <form id="care3sForm" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-semibold text-slate-800 flex items-center gap-2">
+                <i data-lucide="heart-pulse" class="w-4 h-4 text-emerald-600"></i>
+                บันทึกปฐมพยาบาลทางใจ (หลัก 3 ส.)
+              </h2>
+              <p class="text-[11px] text-slate-500">สอดส่อง • ใส่ใจ • ส่งต่อ และเฝ้าระวังอาการ</p>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="relative">
+              <label for="careClientSearch" class="block text-xs font-medium text-slate-600 mb-1">ค้นหาและดึงชื่อจากข้อมูลผู้รับบริการ (คัดกรองสุขภาพจิต)</label>
+              <div class="relative flex items-center">
+                <i data-lucide="search" class="w-4 h-4 text-emerald-600 absolute left-3 pointer-events-none"></i>
+                <input id="careClientSearch" type="text" autocomplete="off" placeholder="พิมพ์ชื่อ หรือนามสกุล เพื่อค้นหา..." class="w-full rounded-xl border border-emerald-300 bg-emerald-50/40 pl-9 pr-9 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <button id="btnClearClientSearch" type="button" class="absolute right-2.5 p-1 text-slate-400 hover:text-slate-600 hidden" aria-label="ล้างคำค้นหา">
+                  <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <div id="careClientResults" class="hidden absolute z-20 left-0 right-0 mt-1 max-h-52 overflow-y-auto bg-white rounded-xl border border-slate-200 shadow-lg divide-y divide-slate-100"></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="careClient" class="block text-xs font-medium text-slate-600 mb-1">ชื่อ / รหัสผู้รับบริการ</label>
+              <input id="careClient" type="text" required placeholder="เลือกด้านบน หรือพิมพ์ชื่อ/รหัสผู้รับบริการ" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="carePoint" class="block text-xs font-medium text-slate-600 mb-1">จุดปฏิบัติการ</label>
+              <select id="carePoint" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="จุดพักคอย (ทีมเดินเท้า)">จุดพักคอย (ทีมเดินเท้า)</option>
+                <option value="เต็นท์/มุมปรึกษาส่วนตัว">เต็นท์/มุมปรึกษาส่วนตัว</option>
+                <option value="ระหว่างเดินเท้าลาดตระเวน">ระหว่างเดินเท้าลาดตระเวน</option>
+              </select>
+            </div>
+            </div>
+            <div>
+              <label for="careTambon" class="block text-xs font-medium text-slate-600 mb-1">ตำบล (อ.ท่าสองยาง)</label>
+              <select id="careTambon" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                  <option value="ต.ท่าสองยาง">ต.ท่าสองยาง</option>
+                  <option value="ต.แม่ต้าน">ต.แม่ต้าน</option>
+                  <option value="ต.แม่สอง">ต.แม่สอง</option>
+                  <option value="ต.แม่หละ">ต.แม่หละ</option>
+                  <option value="ต.แม่วะหลวง">ต.แม่วะหลวง</option>
+                  <option value="ต.แม่อุสุ">ต.แม่อุสุ</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 1. สอดส่อง -->
+          <div class="p-3 rounded-xl bg-sky-50/70 border border-sky-200 space-y-2">
+            <div class="text-xs font-semibold text-sky-900">1. สอดส่อง (Look) — อาการเฝ้าระวัง</div>
+            <div class="flex flex-wrap gap-2">
+              <label class="inline-flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-lg border border-sky-200 text-xs cursor-pointer">
+                <input type="checkbox" name="look" value="ด้านความคิด (สับสน/กังวล/คิดลบ)" class="accent-sky-600" />
+                <span>ความคิด</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-lg border border-sky-200 text-xs cursor-pointer">
+                <input type="checkbox" name="look" value="ด้านอารมณ์ (เศร้า/ร้องไห้/ตื่นตระหนก)" class="accent-sky-600" />
+                <span>อารมณ์</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-lg border border-sky-200 text-xs cursor-pointer">
+                <input type="checkbox" name="look" value="ด้านพฤติกรรม (กระสับกระส่าย/แยกตัว)" class="accent-sky-600" />
+                <span>พฤติกรรม</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 2. ใส่ใจ -->
+          <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+            <div class="text-xs font-semibold text-emerald-900">2. ใส่ใจ (Listen) — การดูแลเบื้องต้น</div>
+            <div class="flex flex-wrap gap-2">
+              <label class="inline-flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-lg border border-emerald-200 text-xs cursor-pointer">
+                <input type="checkbox" name="listen" value="รับฟังอย่างเข้าใจ" class="accent-emerald-600" />
+                <span>รับฟังอย่างเข้าใจ</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-lg border border-emerald-200 text-xs cursor-pointer">
+                <input type="checkbox" name="listen" value="ฝึกหายใจคลายเครียด" class="accent-emerald-600" />
+                <span>ฝึกหายใจผ่อนคลาย</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-lg border border-emerald-200 text-xs cursor-pointer">
+                <input type="checkbox" name="listen" value="พามาพักมุมส่วนตัว/น้ำดื่ม" class="accent-emerald-600" />
+                <span>พักมุมส่วนตัว/ดูแลกาย</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 3. ส่งต่อ -->
+          <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
+            <div class="text-xs font-semibold text-amber-900">3. ส่งต่อ (Link) — การเชื่อมโยงบริการ</div>
+            <div class="flex flex-wrap gap-2">
+              <label class="inline-flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-lg border border-amber-200 text-xs cursor-pointer">
+                <input type="checkbox" name="link" value="แนะนำสายด่วน 1323" class="accent-amber-600" />
+                <span>สายด่วน 1323</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-lg border border-amber-200 text-xs cursor-pointer">
+                <input type="checkbox" name="link" value="ส่งต่อเต็นท์แพทย์/นักจิตฯ" class="accent-amber-600" />
+                <span>ทีมแพทย์/นักจิตฯ</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-lg border border-amber-200 text-xs cursor-pointer">
+                <input type="checkbox" name="link" value="ส่งต่อฉุกเฉิน รพ." class="accent-amber-600" />
+                <span>ส่งต่อฉุกเฉิน รพ.</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-lg border border-amber-200 text-xs cursor-pointer">
+                <input type="checkbox" name="link" value="นัดติดตามเยี่ยมบ้าน" class="accent-amber-600" />
+                <span>ติดตามเยี่ยมบ้าน</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="careSeverity" class="block text-xs font-medium text-slate-600 mb-1">ระดับการเฝ้าระวัง</label>
+              <select id="careSeverity" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="ปกติ">เขียว — อาการคงที่/ปกติ</option>
+                <option value="เฝ้าระวัง">เหลือง — เฝ้าระวัง/ติดตาม</option>
+                <option value="ฉุกเฉิน">แดง — ฉุกเฉิน/ส่งต่อด่วน</option>
+              </select>
+            </div>
+            <div>
+              <label for="careNote" class="block text-xs font-medium text-slate-600 mb-1">หมายเหตุสั้นๆ</label>
+              <input id="careNote" type="text" placeholder="เช่น ร้องไห้คิดถึงญาติ พูดคุยแล้วดีขึ้น" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+
+          <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] transition text-white font-semibold py-3 rounded-xl shadow-sm flex items-center justify-center gap-2">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>บันทึกปฏิบัติการ 3 ส.</span>
+          </button>
+        </form>
+
+        <!-- Recent 3S Logs -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h3 class="text-sm font-semibold text-slate-800">ประวัติบันทึกภาคสนาม</h3>
+            <div class="flex gap-1 text-xs">
+              <button type="button" data-filter="all" class="care-filter-btn px-2.5 py-1 rounded-lg bg-slate-800 text-white font-medium">ทั้งหมด</button>
+              <button type="button" data-filter="เฝ้าระวัง" class="care-filter-btn px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-medium">เฝ้าระวัง</button>
+              <button type="button" data-filter="ฉุกเฉิน" class="care-filter-btn px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-medium">ฉุกเฉิน</button>
+            </div>
+          </div>
+          <div id="care3sList" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: ภาพรวม & ส่งต่อ -->
+      <section id="panel-dashboard" class="tab-panel space-y-4">
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <select id="dashTambonFilter" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="all">ทุกตำบล (อ.ท่าสองยาง 6 ตำบล)</option>
+              <option value="ต.ท่าสองยาง">ต.ท่าสองยาง</option>
+              <option value="ต.แม่ต้าน">ต.แม่ต้าน</option>
+              <option value="ต.แม่สอง">ต.แม่สอง</option>
+              <option value="ต.แม่หละ">ต.แม่หละ</option>
+              <option value="ต.แม่วะหลวง">ต.แม่วะหลวง</option>
+              <option value="ต.แม่อุสุ">ต.แม่อุสุ</option>
+            </select>
+            <select id="dashRoundFilter" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="all">ทุกรอบเวลา (16 ธ.ค. 2569)</option>
+              <option value="รอบที่ 1 (09.00 – 16.00 น.)">รอบที่ 1 (09.00 – 16.00 น.)</option>
+              <option value="รอบที่ 2 (18.00 – 21.30 น.)">รอบที่ 2 (18.00 – 21.30 น.)</option>
+            </select>
+          </div>
+        </div>
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="text-xs text-slate-500 flex items-center justify-between">
+              <span>ทีมเช็กอินแล้ว</span>
+              <i data-lucide="users" class="w-4 h-4 text-emerald-600"></i>
+            </div>
+            <div id="kpiStaffCount" class="text-2xl font-bold text-slate-800 mt-1">0</div>
+            <div class="text-[11px] text-emerald-700">สหวิชาชีพ &amp; อสม.</div>
+          </div>
+          <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="text-xs text-slate-500 flex items-center justify-between">
+              <span>คัดกรองสะสม</span>
+              <i data-lucide="clipboard-check" class="w-4 h-4 text-sky-600"></i>
+            </div>
+            <div id="kpiScreenCount" class="text-2xl font-bold text-slate-800 mt-1">0</div>
+            <div class="text-[11px] text-slate-500">ST-5 / 2Q / 9Q</div>
+          </div>
+          <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="text-xs text-slate-500 flex items-center justify-between">
+              <span>บันทึก 3 ส.</span>
+              <i data-lucide="heart-handshake" class="w-4 h-4 text-amber-600"></i>
+            </div>
+            <div id="kpiCareCount" class="text-2xl font-bold text-slate-800 mt-1">0</div>
+            <div class="text-[11px] text-slate-500">ปฐมพยาบาลทางใจ</div>
+          </div>
+          <div class="bg-rose-50 p-3.5 rounded-2xl border border-rose-200 shadow-sm">
+            <div class="text-xs text-rose-700 flex items-center justify-between font-medium">
+              <span>เสี่ยงสูง / ส่งต่อ</span>
+              <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600"></i>
+            </div>
+            <div id="kpiHighRiskCount" class="text-2xl font-bold text-rose-700 mt-1">0</div>
+            <div class="text-[11px] text-rose-600">ต้องติดตาม/ส่งต่อ</div>
+          </div>
+        </div>
+
+        <!-- Chart Card -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <h3 class="text-sm font-semibold text-slate-800 mb-2">สัดส่วนระดับความเสี่ยงจากการคัดกรอง</h3>
+          <div class="relative h-60">
+            <canvas id="riskChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Per-Tambon Breakdown -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2.5">
+          <h3 class="text-sm font-semibold text-slate-800">สรุปยอดคัดกรองแยก 6 ตำบล (อ.ท่าสองยาง)</h3>
+          <div id="tambonSummaryList" class="grid grid-cols-2 gap-2 text-xs"></div>
+        </div>
+
+        <!-- Auto Summary หมวด 5 & หมวด 6 -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-slate-800">สรุปหมวด 5 ประเมินสุขภาพจิต (อัตโนมัติ)</h3>
+            <span id="dashCat5Total" class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-bold">รวม 0</span>
+          </div>
+          <div id="dashCat5List" class="grid grid-cols-2 gap-2 text-xs"></div>
+
+          <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-slate-800">สรุปหมวด 6 การดูแลสุขภาพจิต (อัตโนมัติ)</h3>
+            <span id="dashCat6Total" class="px-2.5 py-0.5 rounded-lg bg-sky-100 text-sky-800 text-xs font-bold">รวม 0</span>
+          </div>
+          <div id="dashCat6List" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs"></div>
+        </div>
+
+        <!-- Referral & Home Visit Queue -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-slate-800 flex items-center gap-2">
+              <i data-lucide="ambulance" class="w-4 h-4 text-rose-600"></i>
+              ทะเบียนส่งต่อ &amp; ติดตามเยี่ยมบ้าน
+            </h3>
+          </div>
+          <div id="referralList" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Export & Reset Tools -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap gap-2 no-print">
+          <button id="btnExportJson" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium flex items-center justify-center gap-1.5">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>ส่งออกข้อมูล JSON</span>
+          </button>
+          <button id="btnPrintReport" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium flex items-center justify-center gap-1.5">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span>พิมพ์สรุปยอด A4 (หมวด 5-6)</span>
+          </button>
+          <button id="btnResetDemo" type="button" class="w-full py-2 px-3 rounded-xl text-rose-600 hover:bg-rose-50 text-xs font-medium">
+            รีเซ็ตข้อมูลกลับเป็นค่าเริ่มต้น
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 left-0 right-0 z-30 no-print">
+      <div class="max-w-lg mx-auto bg-white/95 backdrop-blur border-t border-slate-200 grid grid-cols-4 px-1 py-1.5 shadow-lg">
+        <button type="button" data-tab="readiness" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-emerald-700 bg-emerald-50">
+          <i data-lucide="shield-check" class="w-5 h-5"></i>
+          <span class="text-[11px] font-medium mt-0.5">ความพร้อม</span>
+        </button>
+        <button type="button" data-tab="screening" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500">
+          <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+          <span class="text-[11px] font-medium mt-0.5">คัดกรอง/5-6</span>
+        </button>
+        <button type="button" data-tab="care3s" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500">
+          <i data-lucide="heart-handshake" class="w-5 h-5"></i>
+          <span class="text-[11px] font-medium mt-0.5">บันทึก 3 ส.</span>
+        </button>
+        <button type="button" data-tab="dashboard" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500">
+          <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+          <span class="text-[11px] font-medium mt-0.5">ภาพรวม</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- SOS 1323 Modal -->
+  <div id="sosModal" class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-rose-700 flex items-center gap-2">
+          <i data-lucide="siren" class="w-5 h-5"></i>
+          ช่องทางฉุกเฉิน &amp; สายด่วนสุขภาพจิต
+        </h3>
+        <button id="btnCloseSosModal" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="space-y-2.5 text-sm">
+        <a href="tel:1323" class="flex items-center justify-between p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 font-semibold hover:bg-rose-100">
+          <span>สายด่วนสุขภาพจิต (24 ชม.)</span>
+          <span class="text-base">โทร 1323</span>
+        </a>
+        <a href="tel:1669" class="flex items-center justify-between p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-semibold hover:bg-amber-100">
+          <span>การแพทย์ฉุกเฉิน (ส่งต่อ รพ.)</span>
+          <span class="text-base">โทร 1669</span>
+        </a>
+        <p class="text-xs text-slate-500 leading-relaxed">
+          หากพบผู้รับบริการมีความคิดทำร้ายตนเอง อาการคลุ้มคลั่ง หรือภาวะฉุกเฉินทางกาย ให้ประสานทีมแพทย์ประจำเต็นท์หรือโทร 1669 ทันที
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Debriefing Modal -->
+  <div id="debriefModal" class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3.5 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-800">ประเมินความล้า &amp; Debriefing</h3>
+        <button id="btnCloseDebriefModal" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="debriefForm" class="space-y-3">
+        <div>
+          <label for="debriefStaff" class="block text-xs font-medium text-slate-600 mb-1">ชื่อผู้ปฏิบัติงาน</label>
+          <input id="debriefStaff" type="text" required placeholder="ระบุชื่อ-สกุล" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="debriefFatigue" class="block text-xs font-medium text-slate-600 mb-1">ระดับความล้าหลังจบภารกิจ (1-5)</label>
+          <select id="debriefFatigue" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+            <option value="1">1 — สดชื่น ปกติดี</option>
+            <option value="2">2 — ล้าเล็กน้อย</option>
+            <option value="3">3 — ล้าปานกลาง ควรได้พัก</option>
+            <option value="4">4 — ล้ามาก ต้องการดูแลใจ</option>
+            <option value="5">5 — เหนื่อยล้าสะสมสูง</option>
+          </select>
+        </div>
+        <div>
+          <label for="debriefLesson" class="block text-xs font-medium text-slate-600 mb-1">สรุปบทเรียน / สิ่งที่อยากปรับปรุง</label>
+          <textarea id="debriefLesson" rows="3" required placeholder="เช่น จุดพักคอยแดดร้อน ควรเพิ่มพัดลม/น้ำดื่ม และสลับเวรทุก 2 ชม." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
+        </div>
+        <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2.5 rounded-xl text-sm">
+          บันทึก Debriefing
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Passcode Modal (Masked) -->
+  <div id="passcodeModal" class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-xs w-full p-5 space-y-3.5 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+          <i data-lucide="lock" class="w-4 h-4 text-amber-600"></i>
+          <span>ยืนยันรหัสผู้ดูแล</span>
+        </h3>
+        <button id="btnClosePasscodeModal" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="passcodeForm" class="space-y-3">
+        <div>
+          <label for="adminPasscodeInput" class="block text-xs font-medium text-slate-600 mb-1">กรอกรหัสผ่านเพื่อเข้าตั้งค่า</label>
+          <input id="adminPasscodeInput" type="password" inputmode="numeric" autocomplete="off" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-center text-lg tracking-widest focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <p id="passcodeErrorMsg" class="hidden text-[11px] text-rose-600 mt-1 text-center">รหัสผ่านไม่ถูกต้อง</p>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">
+          ปลดล็อก
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Logo & Title Settings Modal -->
+  <div id="logoModal" class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3.5 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-800">ตั้งค่าชื่อและโลโก้ระบบ</h3>
+        <button id="btnCloseLogoModal" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label for="brandTitleInput" class="block font-medium text-slate-600 mb-1">ชื่อหน่วยงาน / หัวข้อหลัก</label>
+          <input id="brandTitleInput" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="brandSubInput" class="block font-medium text-slate-600 mb-1">หัวข้อย่อยบนแถบด้านบน</label>
+          <input id="brandSubInput" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="brandEventInput" class="block font-medium text-slate-600 mb-1">ชื่อเรื่องเต็มบนหัวรายงาน A4</label>
+          <textarea id="brandEventInput" rows="3" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"></textarea>
+        </div>
+        <div class="pt-1 border-t border-slate-100">
+          <label for="logoUrlInput" class="block font-medium text-slate-600 mb-1">ลิงก์รูปโลโก้ (URL)</label>
+          <input id="logoUrlInput" type="url" placeholder="https://example.com/logo.png" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="logoFileInput" class="block font-medium text-slate-600 mb-1">หรืออัปโหลดไฟล์โลโก้จากเครื่อง</label>
+          <input id="logoFileInput" type="file" accept="image/*" class="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:text-emerald-700 file:font-semibold" />
+        </div>
+        <div class="pt-1 border-t border-slate-100">
+          <label for="newPasscodeInput" class="block font-medium text-slate-600 mb-1">เปลี่ยนรหัสผ่านแอดมิน (เว้นว่างถ้าไม่เปลี่ยน)</label>
+          <input id="newPasscodeInput" type="password" inputmode="numeric" autocomplete="off" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="gasApiUrlInput" class="block font-medium text-slate-600 mb-1">ลิงก์ Web App API (สำหรับ Offline PWA ซิงก์ชีต)</label>
+          <input id="gasApiUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button id="btnClearLogo" type="button" class="flex-1 py-2 rounded-xl border border-slate-300 text-slate-600 font-medium">ล้างโลโก้</button>
+          <button id="btnSaveLogo" type="button" class="flex-1 py-2 rounded-xl bg-emerald-600 text-white font-semibold">บันทึกการตั้งค่า</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- A4 Printable Area (Hidden on screen, shown on print) -->
+  <div id="printArea" class="hidden font-sarabun text-slate-900 bg-white max-w-3xl mx-auto p-2"></div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 max-w-xs text-center">
+    <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toastMsg">บันทึกสำเร็จ</span>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'mcatt_district_app_2569_v1';
+
+      // Clinical Questions (DMH Thailand)
+      const ST5_QUESTIONS = [
+        '1. มีปัญหาการนอน นอนไม่หลับหรือนอนมาก',
+        '2. มีสมาธิน้อยลง',
+        '3. หงุดหงิด / กระวนกระวาย / ว้าวุ่นใจ',
+        '4. รู้สึกเบื่อ เซ็ง',
+        '5. ไม่อยากพบปะผู้คน'
+      ];
+      const ST5_OPTIONS = [
+        { label: 'แทบไม่มี', val: 0 },
+        { label: 'บางครั้ง', val: 1 },
+        { label: 'บ่อยครั้ง', val: 2 },
+        { label: 'ประจำ', val: 3 }
+      ];
+
+      const Q2_QUESTIONS = [
+        '1. ใน 2 สัปดาห์ที่ผ่านมา รวมวันนี้ ท่านรู้สึก หดหู่เศร้า หรือท้อแท้สิ้นหวัง หรือไม่',
+        '2. ใน 2 สัปดาห์ที่ผ่านมา รวมวันนี้ ท่านรู้สึก เบื่อ ทำอะไรก็ไม่เพลิดเพลิน หรือไม่'
+      ];
+
+      const Q9_QUESTIONS = [
+        '1. เบื่อ ไม่สนใจอยากทำอะไร',
+        '2. ไม่สบายใจ ซึมเศร้า ท้อแท้',
+        '3. หลับยากหรือหลับๆ ตื่นๆ หรือหลับมากไป',
+        '4. เหนื่อยง่ายหรือไม่ค่อยมีแรง',
+        '5. เบื่ออาหารหรือกินมากเกินไป',
+        '6. รู้สึกไม่ดีกับตัวเอง คิดว่าตัวเองล้มเหลวหรือครอบครัวผิดหวัง',
+        '7. สมาธิไม่ดีเวลาทำอะไร เช่น ดูโทรทัศน์ ฟังวิทยุ หรือทำงานที่ต้องใช้ความตั้งใจ',
+        '8. พูดช้า ทำอะไรช้าลงจนคนอื่นสังเกตเห็นได้ หรือกระสับกระส่ายไม่สามารถอยู่นิ่งได้',
+        '9. คิดทำร้ายตนเอง หรือคิดว่าถ้าตายไปคงจะดี'
+      ];
+      const Q9_OPTIONS = [
+        { label: 'ไม่มีเลย', val: 0 },
+        { label: 'บางวัน (1-7 วัน)', val: 1 },
+        { label: 'บ่อย (>7 วัน)', val: 2 },
+        { label: 'ทุกวัน', val: 3 }
+      ];
+
+      const Q8_QUESTIONS = [
+        { id: 'q8_1', text: '1. ในเดือนที่ผ่านมารวมทั้งวันนี้ คิดอยากตาย หรือคิดว่าตายไปจะดีกว่า', yesVal: 1 },
+        { id: 'q8_2', text: '2. ตั้งแต่เดือนก่อนจนถึงวันนี้ อยากทำร้ายตัวเอง หรือทำให้ตัวเองบาดเจ็บ', yesVal: 2 },
+        { id: 'q8_3', text: '3. ตั้งแต่เดือนก่อนจนถึงวันนี้ คิดเกี่ยวกับการฆ่าตัวตาย', yesVal: 6 },
+        { id: 'q8_3_1', text: '3.1 (ถามต่อเมื่อข้อ 3 ตอบ มี) ท่านสามารถควบคุมความอยากฆ่าตัวตายนั้นได้หรือไม่', yesLabel: 'ไม่ได้', noLabel: 'ได้', yesVal: 8, conditionalOn: 2 },
+        { id: 'q8_4', text: '4. ตั้งแต่เดือนก่อนจนถึงวันนี้ มีแผนการที่จะฆ่าตัวตาย', yesVal: 8 },
+        { id: 'q8_5', text: '5. ตั้งแต่เดือนก่อนจนถึงวันนี้ ได้เตรียมการที่จะทำร้ายตนเองหรือเตรียมการจะฆ่าตัวตายโดยตั้งใจว่าจะให้ตายจริงๆ', yesVal: 9 },
+        { id: 'q8_6', text: '6. ตั้งแต่เดือนก่อนจนถึงวันนี้ ได้ทำให้ตนเองบาดเจ็บแต่ไม่ตั้งใจที่จะทำให้เสียชีวิต', yesVal: 4 },
+        { id: 'q8_7', text: '7. ตั้งแต่เดือนก่อนจนถึงวันนี้ ได้พยายามฆ่าตัวตายโดยคาดหวัง/ตั้งใจที่จะให้ตาย', yesVal: 10 },
+        { id: 'q8_8', text: '8. ตลอดชีวิตที่ผ่านมา ท่านเคยพยายามฆ่าตัวตายหรือไม่', yesVal: 4 }
+      ];
+
+      function getDefaultState() {
+        return {
+          activeOperator: { name: 'พว.นฤมล สุขใจ', role: 'ทีมสหวิชาชีพ (แพทย์/พยาบาล/นักจิตฯ)', tambon: 'ต.แม่ต้าน', signature: '' },
+          checkins: [
+            { id: 'chk-1', name: 'พว.นฤมล สุขใจ', role: 'ทีมสหวิชาชีพ (แพทย์/พยาบาล/นักจิตฯ)', station: 'เต็นท์/มุมปรึกษาส่วนตัว', tambon: 'ต.แม่ต้าน', readyPct: 100, time: '07:45' },
+            { id: 'chk-2', name: 'อสม.สมชาย ยืนยง', role: 'เครือข่าย อสม. ทีมเดินเท้า', station: 'จุดพักคอยประชาชน', tambon: 'ต.แม่อุสุ', readyPct: 100, time: '07:50' },
+            { id: 'chk-3', name: 'น.ส.วิภาวรรณ (นักจิตฯ)', role: 'ทีมสหวิชาชีพ (แพทย์/พยาบาล/นักจิตฯ)', station: 'เต็นท์/มุมปรึกษาส่วนตัว', tambon: 'ต.ท่าสองยาง', readyPct: 86, time: '08:05' }
+          ],
+          screenings: [
+            { id: 'scr-1', client: 'คุณยายคำ (ผู้สูงอายุ)', age: 72, group: 'ผู้สูงอายุ (60 ปีขึ้นไป)', station: 'จุดพักคอยประชาชน', tambon: 'ต.แม่ต้าน', round: 'รอบที่ 1 (09.00 – 16.00 น.)', st5: 6, q2Positive: false, q9: 0, cat5: ['c5_2', 'c5_5'], cat6: ['c6_1', 'c6_2'], riskLevel: 'ปานกลาง', urgent: false, status: 'ให้คำปรึกษาแล้ว', time: '09:10' },
+            { id: 'scr-2', client: 'นายสมศักดิ์ (เคส-002)', age: 48, group: 'ผู้มีภาวะโศกเศร้า/สูญเสีย', station: 'เต็นท์/มุมปรึกษาส่วนตัว', tambon: 'ต.แม่อุสุ', round: 'รอบที่ 1 (09.00 – 16.00 น.)', st5: 11, q2Positive: true, q9: 15, cat5: ['c5_2', 'c5_3', 'c5_5'], cat6: ['c6_1', 'c6_3'], riskLevel: 'สูง/รุนแรง', urgent: true, status: 'รอส่งต่อ', time: '09:40' },
+            { id: 'scr-3', client: 'นางสาวอารี', age: 34, group: 'ประชาชนทั่วไป', station: 'ทีมเดินเท้าภาคสนาม', tambon: 'ต.แม่สอง', round: 'รอบที่ 2 (18.00 – 21.30 น.)', st5: 2, q2Positive: false, q9: 0, cat5: [], cat6: ['c6_1'], riskLevel: 'ปกติ/น้อย', urgent: false, status: 'ให้คำปรึกษาแล้ว', time: '10:15' },
+            { id: 'scr-4', client: 'คุณตาบุญมี', age: 67, group: 'ผู้ป่วยโรคเรื้อรัง/เปราะบาง', station: 'จุดพักคอยประชาชน', tambon: 'ต.แม่หละ', round: 'รอบที่ 2 (18.00 – 21.30 น.)', st5: 8, q2Positive: true, q9: 9, cat5: ['c5_3', 'c5_5'], cat6: ['c6_1', 'c6_2'], riskLevel: 'เฝ้าระวัง', urgent: true, status: 'ส่งต่อแล้ว', time: '10:45' }
+          ],
+          care3s: [
+            { id: 'c3-1', client: 'คุณยายคำ', point: 'จุดพักคอย (ทีมเดินเท้า)', tambon: 'ต.แม่ต้าน', look: ['ด้านอารมณ์ (เศร้า/ร้องไห้/ตื่นตระหนก)'], listen: ['รับฟังอย่างเข้าใจ', 'พามาพักมุมส่วนตัว/น้ำดื่ม'], link: ['แนะนำสายด่วน 1323'], severity: 'เฝ้าระวัง', note: 'อ่อนเพลียและโศกเศร้า พักดื่มน้ำแล้วอาการดีขึ้น', time: '09:15' },
+            { id: 'c3-2', client: 'นายสมศักดิ์', point: 'เต็นท์/มุมปรึกษาส่วนตัว', tambon: 'ต.แม่อุสุ', look: ['ด้านความคิด (สับสน/กังวล/คิดลบ)', 'ด้านอารมณ์ (เศร้า/ร้องไห้/ตื่นตระหนก)'], listen: ['รับฟังอย่างเข้าใจ', 'ฝึกหายใจคลายเครียด'], link: ['ส่งต่อเต็นท์แพทย์/นักจิตฯ', 'นัดติดตามเยี่ยมบ้าน'], severity: 'ฉุกเฉิน', note: '9Q = 15 คะแนน ประสานทีมแพทย์ประเมินต่อและนัดเยี่ยมบ้าน', time: '09:50' }
+          ],
+          debriefs: [],
+          roundReports: [
+            {
+              id: 'rr-1',
+              tambon: 'ต.แม่ต้าน',
+              slot: 'รอบเช้า (08:00 - 12:00 น.)',
+              reporter: 'พว.นฤมล สุขใจ',
+              cat5: { c5_1: 1, c5_2: 2, c5_3: 1, c5_4: 0, c5_5: 3, c5_6: 0 },
+              cat5Total: 7,
+              cat6: { c6_1: 5, c6_2: 2, c6_3: 0 },
+              cat6Total: 7,
+              time: '12:00'
+            }
+          ]
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.checkins) && Array.isArray(parsed.screenings) && Array.isArray(parsed.care3s)) {
+              if (!Array.isArray(parsed.roundReports)) parsed.roundReports = [];
+              return parsed;
+            }
+          }
+        } catch (e) {}
+        return getDefaultState();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      let state = loadState();
+      let careFilter = 'all';
+      let riskChartInstance = null;
+
+      // Current Screening Answers
+      let st5Answers = [0, 0, 0, 0, 0];
+      let q2Answers = [0, 0];
+      let q9Answers = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+      let q8Answers = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+
+      // Helpers
+      function nowTime() {
+        const d = new Date();
+        return d.toTimeString().slice(0, 5);
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        document.getElementById('toastMsg').textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+      }
+
+      // Navigation Tabs
+      const navBtns = document.querySelectorAll('.nav-btn');
+      const tabPanels = document.querySelectorAll('.tab-panel');
+
+      function switchTab(tabId) {
+        navBtns.forEach(btn => {
+          const isActive = btn.dataset.tab === tabId;
+          btn.classList.toggle('text-emerald-700', isActive);
+          btn.classList.toggle('bg-emerald-50', isActive);
+          btn.classList.toggle('text-slate-500', !isActive);
+        });
+        tabPanels.forEach(p => {
+          p.classList.toggle('active', p.id === 'panel-' + tabId);
+        });
+        if (tabId === 'care3s') {
+          renderCareClientOptions(document.getElementById('careClient').value);
+        }
+        if (tabId === 'dashboard') {
+          renderDashboard();
+        }
+      }
+
+      navBtns.forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Readiness Checklist Logic
+      const readinessChks = document.querySelectorAll('.readiness-chk');
+      function updateReadinessProgress() {
+        const total = readinessChks.length;
+        let checked = 0;
+        readinessChks.forEach(c => { if (c.checked) checked++; });
+        const pct = total > 0 ? Math.round((checked / total) * 100) : 0;
+        document.getElementById('readinessPercentBadge').textContent = pct + '%';
+        document.getElementById('readinessProgressBar').style.width = pct + '%';
+        return pct;
+      }
+      readinessChks.forEach(c => c.addEventListener('change', updateReadinessProgress));
+
+      document.getElementById('btnCheckAllReady').addEventListener('click', () => {
+        readinessChks.forEach(c => { c.checked = true; });
+        updateReadinessProgress();
+      });
+
+      // Signature Pad Logic
+      const sigCanvas = document.getElementById('staffSigPad');
+      const sigCtx = sigCanvas.getContext('2d');
+      let sigDrawing = false;
+      let sigHasInk = false;
+
+      function resizeSigCanvas() {
+        const rect = sigCanvas.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          sigCanvas.width = rect.width;
+          sigCanvas.height = rect.height;
+          sigCtx.lineWidth = 2;
+          sigCtx.lineCap = 'round';
+          sigCtx.strokeStyle = '#0f172a';
+        }
+      }
+      function getSigPos(e) {
+        const rect = sigCanvas.getBoundingClientRect();
+        const touch = e.touches ? e.touches[0] : e;
+        return { x: touch.clientX - rect.left, y: touch.clientY - rect.top };
+      }
+      function startSig(e) {
+        sigDrawing = true;
+        sigHasInk = true;
+        const p = getSigPos(e);
+        sigCtx.beginPath();
+        sigCtx.moveTo(p.x, p.y);
+      }
+      function moveSig(e) {
+        if (!sigDrawing) return;
+        e.preventDefault();
+        const p = getSigPos(e);
+        sigCtx.lineTo(p.x, p.y);
+        sigCtx.stroke();
+      }
+      function endSig() { sigDrawing = false; }
+
+      sigCanvas.addEventListener('mousedown', startSig);
+      sigCanvas.addEventListener('mousemove', moveSig);
+      window.addEventListener('mouseup', endSig);
+      sigCanvas.addEventListener('touchstart', startSig, { passive: true });
+      sigCanvas.addEventListener('touchmove', moveSig, { passive: false });
+      sigCanvas.addEventListener('touchend', endSig);
+
+      document.getElementById('btnClearSig').addEventListener('click', () => {
+        sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+        sigHasInk = false;
+      });
+
+      function renderActiveOperator() {
+        const op = state.activeOperator;
+        const nameEl = document.getElementById('activeOperatorName');
+        const selEl = document.getElementById('activeOperatorSelect');
+        if (op && op.name) {
+          nameEl.textContent = op.name + (op.signature ? ' (มีลายเซ็น)' : '');
+        } else {
+          nameEl.textContent = 'ยังไม่ได้เลือก (กรุณาเช็กอิน)';
+        }
+        let opts = '<option value="">-- สลับผู้ปฏิบัติงาน --</option>';
+        state.checkins.forEach(c => {
+          opts += `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)} (${escapeHtml(c.tambon || '')})</option>`;
+        });
+        selEl.innerHTML = opts;
+      }
+
+      document.getElementById('activeOperatorSelect').addEventListener('change', (e) => {
+        const chosen = state.checkins.find(c => c.id === e.target.value);
+        if (chosen) {
+          state.activeOperator = {
+            name: chosen.name,
+            role: chosen.role,
+            tambon: chosen.tambon,
+            signature: chosen.signature || ''
+          };
+          saveState();
+          renderActiveOperator();
+          showToast('สลับผู้ปฏิบัติงานเป็น "' + chosen.name + '"');
+        }
+      });
+
+      document.getElementById('readinessForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('staffName').value.trim();
+        if (!name) return;
+        const role = document.getElementById('staffRole').value;
+        const station = document.getElementById('staffStation').value;
+        const tambon = document.getElementById('staffTambon').value;
+        const pct = updateReadinessProgress();
+        const signature = sigHasInk ? sigCanvas.toDataURL('image/png') : '';
+        const newChk = {
+          id: 'chk-' + Date.now(),
+          name,
+          role,
+          station,
+          tambon,
+          readyPct: pct,
+          signature,
+          time: nowTime()
+        };
+        state.checkins.unshift(newChk);
+        state.activeOperator = { name, role, tambon, signature };
+        saveState();
+        gasCall('saveCheckin', newChk);
+        renderCheckins();
+        renderActiveOperator();
+        document.getElementById('staffName').value = '';
+        sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+        sigHasInk = false;
+        showToast('เช็กอินและตั้งเป็นผู้ปฏิบัติงานปัจจุบันแล้ว (' + pct + '%)');
+      });
+
+      function renderCheckins() {
+        const container = document.getElementById('checkinList');
+        if (state.checkins.length === 0) {
+          container.innerHTML = '<p class="text-xs text-slate-400 text-center py-2">ยังไม่มีรายการเช็กอิน</p>';
+          return;
+        }
+        container.innerHTML = state.checkins.slice(0, 5).map(item => `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+            <div class="min-w-0">
+              <div class="font-semibold text-slate-800 truncate">${escapeHtml(item.name)}</div>
+              <div class="text-[11px] text-slate-500 truncate">${escapeHtml(item.tambon || 'อ.ท่าสองยาง')} • ${escapeHtml(item.station)} • ${item.time} น.</div>
+            </div>
+            <span class="px-2 py-0.5 rounded-lg font-semibold shrink-0 ${item.readyPct === 100 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+              พร้อม ${item.readyPct}%
+            </span>
+          </div>
+        `).join('');
+      }
+
+      // Screening Sub-tabs
+      const toolBtns = document.querySelectorAll('.tool-tab-btn');
+      const toolPanels = document.querySelectorAll('.tool-panel');
+
+      function switchScreeningTool(tool) {
+        toolBtns.forEach(b => {
+          const active = b.dataset.tool === tool;
+          b.classList.toggle('bg-white', active);
+          b.classList.toggle('text-emerald-700', active);
+          b.classList.toggle('shadow-sm', active);
+          b.classList.toggle('text-slate-600', !active);
+        });
+        toolPanels.forEach(p => {
+          p.classList.toggle('hidden', p.id !== 'tool-' + tool);
+        });
+      }
+
+      toolBtns.forEach(b => b.addEventListener('click', () => switchScreeningTool(b.dataset.tool)));
+
+      // Render ST-5
+      function renderST5() {
+        const container = document.getElementById('st5QuestionsContainer');
+        container.innerHTML = ST5_QUESTIONS.map((q, idx) => `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-2">
+            <div class="text-xs sm:text-sm font-medium text-slate-800">${q}</div>
+            <div class="grid grid-cols-4 gap-1.5">
+              ${ST5_OPTIONS.map(opt => `
+                <button type="button" data-q="${idx}" data-val="${opt.val}"
+                  class="st5-opt py-1.5 px-1 rounded-lg text-[11px] font-medium border transition ${st5Answers[idx] === opt.val ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}">
+                  ${opt.label} (${opt.val})
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `).join('');
+
+        container.querySelectorAll('.st5-opt').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const q = Number(btn.dataset.q);
+            const val = Number(btn.dataset.val);
+            st5Answers[q] = val;
+            renderST5();
+            syncAutoCat5FromScores();
+          });
+        });
+
+        const total = st5Answers.reduce((a, b) => a + b, 0);
+        document.getElementById('st5ScoreDisplay').textContent = total + ' / 15';
+        const box = document.getElementById('st5ResultBox');
+        if (total <= 4) {
+          box.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900';
+          box.innerHTML = '<strong>แปลผล: เครียดน้อย (0–4 คะแนน)</strong> — ยังจัดการความเครียดได้ดี แนะนำวิธีผ่อนคลายทั่วไป';
+        } else if (total <= 7) {
+          box.className = 'p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900';
+          box.innerHTML = '<strong>แปลผล: เครียดปานกลาง (5–7 คะแนน)</strong> — สงสัยมีปัญหาความเครียด แนะนำฝึกหายใจ พูดคุยระบาย และทำ 2Q ต่อ';
+        } else if (total <= 9) {
+          box.className = 'p-3 rounded-xl bg-orange-50 border border-orange-300 text-xs text-orange-900';
+          box.innerHTML = '<strong>แปลผล: เครียดมาก (8–9 คะแนน)</strong> — ควรได้รับคำปรึกษาจากบุคลากรสาธารณสุข หรือคัดกรอง 2Q/9Q ร่วมด้วย';
+        } else {
+          box.className = 'p-3 rounded-xl bg-rose-50 border border-rose-300 text-xs text-rose-900';
+          box.innerHTML = '<strong>แปลผล: เครียดมากที่สุด (10–15 คะแนน)</strong> — เสี่ยงกระทบสุขภาพกายและใจ ควรส่งต่อปรึกษาทีมแพทย์/นักจิตฯ ทันที';
+        }
+      }
+
+      // Render 2Q
+      function renderQ2() {
+        const container = document.getElementById('q2QuestionsContainer');
+        container.innerHTML = Q2_QUESTIONS.map((q, idx) => `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-2">
+            <div class="text-xs sm:text-sm font-medium text-slate-800">${q}</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-q="${idx}" data-val="0"
+                class="q2-opt py-2 rounded-xl text-xs font-semibold border transition ${q2Answers[idx] === 0 ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200'}">
+                ไม่มี (0)
+              </button>
+              <button type="button" data-q="${idx}" data-val="1"
+                class="q2-opt py-2 rounded-xl text-xs font-semibold border transition ${q2Answers[idx] === 1 ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-slate-600 border-slate-200'}">
+                มี (1)
+              </button>
+            </div>
+          </div>
+        `).join('');
+
+        container.querySelectorAll('.q2-opt').forEach(btn => {
+          btn.addEventListener('click', () => {
+            q2Answers[Number(btn.dataset.q)] = Number(btn.dataset.val);
+            renderQ2();
+            syncAutoCat5FromScores();
+          });
+        });
+
+        const hasRisk = q2Answers.some(v => v === 1);
+        const box = document.getElementById('q2ResultBox');
+        if (!hasRisk) {
+          box.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900';
+          box.innerHTML = '<strong>แปลผล: ปกติ</strong> — ไม่พบแนวโน้มภาวะซึมเศร้าจาก 2Q';
+        } else {
+          box.className = 'p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900 space-y-2';
+          box.innerHTML = '<div><strong>แปลผล: มีความเสี่ยง/แนวโน้มซึมเศร้า</strong> — กรุณาประเมินต่อด้วยแบบประเมิน 9Q</div>' +
+            '<button id="btnJumpTo9Q" type="button" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white font-semibold hover:bg-amber-700">ไปทำแบบประเมิน 9Q ทันที →</button>';
+          document.getElementById('btnJumpTo9Q').addEventListener('click', () => switchScreeningTool('q9'));
+        }
+      }
+
+      // Render 9Q
+      function renderQ9() {
+        const container = document.getElementById('q9QuestionsContainer');
+        container.innerHTML = Q9_QUESTIONS.map((q, idx) => `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-2">
+            <div class="text-xs sm:text-sm font-medium text-slate-800">${q}</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              ${Q9_OPTIONS.map(opt => `
+                <button type="button" data-q="${idx}" data-val="${opt.val}"
+                  class="q9-opt py-1.5 px-1 rounded-lg text-[11px] font-medium border transition ${q9Answers[idx] === opt.val ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}">
+                  ${opt.label} (${opt.val})
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `).join('');
+
+        container.querySelectorAll('.q9-opt').forEach(btn => {
+          btn.addEventListener('click', () => {
+            q9Answers[Number(btn.dataset.q)] = Number(btn.dataset.val);
+            renderQ9();
+            syncAutoCat5FromScores();
+          });
+        });
+
+        const total = q9Answers.reduce((a, b) => a + b, 0);
+        const item9 = q9Answers[8];
+        document.getElementById('q9ScoreDisplay').textContent = total + ' / 27';
+        const box = document.getElementById('q9ResultBox');
+        if (total < 7 && item9 === 0) {
+          box.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900';
+          box.innerHTML = '<strong>แปลผล: ไม่มีอาการซึมเศร้าหรือมีน้อยมาก (&lt;7 คะแนน)</strong> — ให้สุขภาพจิตศึกษาทั่วไป';
+        } else if (total <= 12 && item9 === 0) {
+          box.className = 'p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900';
+          box.innerHTML = '<strong>แปลผล: มีอาการซึมเศร้าระดับน้อย (7–12 คะแนน)</strong> — ควรประเมินแนวโน้มการฆ่าตัวตายด้วย 8Q และให้คำปรึกษา';
+        } else if (total <= 18 && item9 === 0) {
+          box.className = 'p-3 rounded-xl bg-orange-50 border border-orange-300 text-xs text-orange-900';
+          box.innerHTML = '<strong>แปลผล: มีอาการซึมเศร้าระดับปานกลาง (13–18 คะแนน)</strong> — แนะนำประเมิน 8Q และส่งต่อพบแพทย์/จิตแพทย์';
+        } else {
+          box.className = 'p-3 rounded-xl bg-rose-50 border border-rose-300 text-xs text-rose-900';
+          box.innerHTML = '<strong>แปลผล: ระดับรุนแรง (≥19 คะแนน) หรือมีข้อ 9 คิดทำร้ายตนเอง</strong> — ต้องประเมิน 8Q และส่งต่อฉุกเฉินทันที!';
+        }
+      }
+
+      function computeQ8Total() {
+        return Q8_QUESTIONS.reduce((sum, item, idx) => {
+          if (item.conditionalOn !== undefined && q8Answers[item.conditionalOn] !== 1) return sum;
+          return sum + (q8Answers[idx] === 1 ? item.yesVal : 0);
+        }, 0);
+      }
+
+      function renderQ8() {
+        const container = document.getElementById('q8QuestionsContainer');
+        container.innerHTML = Q8_QUESTIONS.map((item, idx) => {
+          if (item.conditionalOn !== undefined && q8Answers[item.conditionalOn] !== 1) {
+            return '';
+          }
+          const noLbl = item.noLabel || 'ไม่มี';
+          const yesLbl = item.yesLabel || 'มี';
+          return `
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-2">
+              <div class="text-xs sm:text-sm font-medium text-slate-800">${item.text}</div>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-q="${idx}" data-val="0"
+                  class="q8-opt py-2 rounded-xl text-xs font-semibold border transition ${q8Answers[idx] === 0 ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200'}">
+                  ${noLbl} (0)
+                </button>
+                <button type="button" data-q="${idx}" data-val="1"
+                  class="q8-opt py-2 rounded-xl text-xs font-semibold border transition ${q8Answers[idx] === 1 ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-600 border-slate-200'}">
+                  ${yesLbl} (+${item.yesVal})
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.q8-opt').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.q);
+            q8Answers[idx] = Number(btn.dataset.val);
+            if (idx === 2 && q8Answers[2] === 0) q8Answers[3] = 0;
+            renderQ8();
+            syncAutoCat5FromScores();
+          });
+        });
+
+        const total = computeQ8Total();
+        document.getElementById('q8ScoreDisplay').textContent = total + ' / 52';
+        const box = document.getElementById('q8ResultBox');
+        if (total === 0) {
+          box.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900';
+          box.innerHTML = '<strong>แปลผล 8Q: 0 คะแนน</strong> — ไม่มีแนวโน้มที่จะฆ่าตัวตายในปัจจุบัน';
+        } else if (total <= 8) {
+          box.className = 'p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900';
+          box.innerHTML = '<strong>แปลผล 8Q: ระดับน้อย (1–8 คะแนน)</strong> — มีแนวโน้มฆ่าตัวตายระดับน้อย ควรให้คำปรึกษาและนัดติดตามเฝ้าระวัง';
+        } else if (total <= 16) {
+          box.className = 'p-3 rounded-xl bg-orange-50 border border-orange-300 text-xs text-orange-900';
+          box.innerHTML = '<strong>แปลผล 8Q: ระดับปานกลาง (9–16 คะแนน)</strong> — ควรพบแพทย์/จิตแพทย์โดยเร็ว และให้ญาติดูแลใกล้ชิด';
+        } else {
+          box.className = 'p-3 rounded-xl bg-rose-50 border border-rose-300 text-xs text-rose-900';
+          box.innerHTML = '<strong>แปลผล 8Q: ระดับรุนแรง (≥17 คะแนน)</strong> — ต้องส่งต่อโรงพยาบาลที่มีจิตแพทย์ทันที ห้ามปล่อยให้อยู่ตามลำพัง!';
+        }
+      }
+
+      document.getElementById('btnJumpTo8Q').addEventListener('click', () => switchScreeningTool('q8'));
+
+      function syncAutoCat5FromScores() {
+        const st5 = st5Answers.reduce((a, b) => a + b, 0);
+        const q2Pos = q2Answers.some(v => v === 1);
+        const q9 = q9Answers.reduce((a, b) => a + b, 0);
+        const item9 = q9Answers[8];
+        const q8 = computeQ8Total();
+
+        const auto8QBanner = document.getElementById('auto8QAlertBanner');
+        if (auto8QBanner) {
+          auto8QBanner.classList.toggle('hidden', !(q9 >= 7 || item9 > 0));
+        }
+
+        const stressChk = document.querySelector('input[name="scr_cat5"][value="c5_5"]');
+        const depChk = document.querySelector('input[name="scr_cat5"][value="c5_3"]');
+        const suiChk = document.querySelector('input[name="scr_cat5"][value="c5_4"]');
+        const flagUrgent = document.getElementById('flagUrgentReferral');
+        if (stressChk && st5 >= 5) stressChk.checked = true;
+        if (depChk && (q2Pos || q9 >= 7)) depChk.checked = true;
+        if (suiChk && (item9 > 0 || q8 >= 1)) suiChk.checked = true;
+        if (flagUrgent && (q8 >= 1 || item9 > 0 || q9 >= 13)) flagUrgent.checked = true;
+      }
+
+      document.getElementById('btnResetScreening').addEventListener('click', () => {
+        st5Answers = [0, 0, 0, 0, 0];
+        q2Answers = [0, 0];
+        q9Answers = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+        q8Answers = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+        document.getElementById('clientName').value = '';
+        document.getElementById('clientAge').value = '';
+        document.getElementById('flagUrgentReferral').checked = false;
+        document.querySelectorAll('input[name="scr_cat5"], input[name="scr_cat6"]').forEach(c => { c.checked = false; });
+        document.getElementById('auto8QAlertBanner').classList.add('hidden');
+        renderST5();
+        renderQ2();
+        renderQ9();
+        renderQ8();
+        showToast('ล้างแบบประเมินแล้ว');
+      });
+
+      document.getElementById('btnSaveScreening').addEventListener('click', () => {
+        const client = document.getElementById('clientName').value.trim() || ('เคส-' + String(state.screenings.length + 1).padStart(3, '0'));
+        const age = Number(document.getElementById('clientAge').value) || 0;
+        const group = document.getElementById('clientGroup').value;
+        const station = document.getElementById('clientStation').value;
+        const tambon = document.getElementById('clientTambon').value;
+        const round = document.getElementById('clientRound').value;
+        const st5 = st5Answers.reduce((a, b) => a + b, 0);
+        const q2Positive = q2Answers.some(v => v === 1);
+        const q9 = q9Answers.reduce((a, b) => a + b, 0);
+        const item9 = q9Answers[8];
+        const q8 = computeQ8Total();
+        const flagUrgent = document.getElementById('flagUrgentReferral').checked;
+        const cat5 = Array.from(document.querySelectorAll('input[name="scr_cat5"]:checked')).map(c => c.value);
+        const cat6 = Array.from(document.querySelectorAll('input[name="scr_cat6"]:checked')).map(c => c.value);
+
+        let riskLevel = 'ปกติ/น้อย';
+        let urgent = flagUrgent;
+        if (st5 >= 10 || q9 >= 13 || item9 > 0 || q8 >= 9) {
+          riskLevel = 'สูง/รุนแรง';
+          urgent = true;
+        } else if (q8 >= 1) {
+          riskLevel = 'เฝ้าระวัง';
+          urgent = true;
+        } else if (st5 >= 8 || q9 >= 7 || q2Positive) {
+          riskLevel = 'เฝ้าระวัง';
+        } else if (st5 >= 5) {
+          riskLevel = 'ปานกลาง';
+        }
+
+        state.screenings.unshift({
+          id: 'scr-' + Date.now(),
+          client,
+          age,
+          group,
+          station,
+          tambon,
+          round,
+          st5,
+          q2Positive,
+          q9,
+          q8,
+          cat5,
+          cat6,
+          riskLevel,
+          urgent,
+          status: urgent ? 'รอส่งต่อ' : 'ให้คำปรึกษาแล้ว',
+          recordedBy: (state.activeOperator && state.activeOperator.name) || 'ทีม MCATT',
+          recordedSignature: (state.activeOperator && state.activeOperator.signature) || '',
+          time: nowTime()
+        });
+        saveState();
+        gasCall('saveScreening', state.screenings[0]);
+        document.getElementById('btnResetScreening').click();
+        renderCareClientOptions(client);
+        applySelectedScreeningClient(client);
+        showToast('บันทึกผลคัดกรอง "' + client + '" เรียบร้อย (พร้อมบันทึก 3 ส. ต่อ)');
+      });
+
+      // 3S Field Care Logic
+      function getSearchableClients() {
+        const list = [];
+        const draftName = (document.getElementById('clientName').value || '').trim();
+        if (draftName) {
+          list.push({
+            client: draftName,
+            subtitle: 'กำลังกรอกในหน้าคัดกรอง',
+            riskLevel: 'รอประเมิน',
+            isDraft: true
+          });
+        }
+        state.screenings.forEach(s => {
+          list.push({
+            client: s.client,
+            subtitle: `${s.tambon || ''} • ST-5: ${s.st5} | 9Q: ${s.q9}`,
+            riskLevel: s.riskLevel,
+            isDraft: false
+          });
+        });
+        return list;
+      }
+
+      function renderCareClientOptions(preselectName) {
+        const searchInput = document.getElementById('careClientSearch');
+        const clearBtn = document.getElementById('btnClearClientSearch');
+        if (!searchInput) return;
+        if (preselectName) {
+          searchInput.value = preselectName;
+          clearBtn.classList.remove('hidden');
+        }
+        filterCareClientResults(false);
+      }
+
+      function filterCareClientResults(showDropdown) {
+        const searchInput = document.getElementById('careClientSearch');
+        const resultsEl = document.getElementById('careClientResults');
+        const clearBtn = document.getElementById('btnClearClientSearch');
+        if (!searchInput || !resultsEl) return;
+
+        const q = searchInput.value.trim().toLowerCase();
+        clearBtn.classList.toggle('hidden', q.length === 0);
+
+        const allClients = getSearchableClients();
+        const matches = q
+          ? allClients.filter(item => item.client.toLowerCase().includes(q))
+          : allClients;
+
+        if (matches.length === 0) {
+          resultsEl.innerHTML = '<div class="px-3 py-2.5 text-xs text-slate-500 text-center">ไม่พบรายชื่อที่ค้นหา (พิมพ์ชื่อใหม่ในช่องด้านล่างได้)</div>';
+        } else {
+          resultsEl.innerHTML = matches.map(item => {
+            const badgeCls = item.riskLevel === 'สูง/รุนแรง'
+              ? 'bg-rose-100 text-rose-800'
+              : (item.riskLevel === 'เฝ้าระวัง' || item.riskLevel === 'ปานกลาง'
+                ? 'bg-amber-100 text-amber-800'
+                : 'bg-emerald-100 text-emerald-800');
+            return `
+              <button type="button" data-client="${escapeHtml(item.client)}" class="care-client-opt w-full text-left px-3 py-2.5 hover:bg-emerald-50 transition flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(item.client)}</div>
+                  <div class="text-[11px] text-slate-500 truncate">${escapeHtml(item.subtitle)}</div>
+                </div>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold shrink-0 ${badgeCls}">${escapeHtml(item.riskLevel)}</span>
+              </button>
+            `;
+          }).join('');
+
+          resultsEl.querySelectorAll('.care-client-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const chosen = btn.dataset.client;
+              searchInput.value = chosen;
+              clearBtn.classList.remove('hidden');
+              applySelectedScreeningClient(chosen);
+              resultsEl.classList.add('hidden');
+            });
+          });
+        }
+
+        if (showDropdown) {
+          resultsEl.classList.remove('hidden');
+        }
+      }
+
+      function applySelectedScreeningClient(clientName) {
+        const input = document.getElementById('careClient');
+        input.value = clientName || '';
+        const matched = state.screenings.find(s => s.client === clientName);
+        if (matched) {
+          const pointSel = document.getElementById('carePoint');
+          if (matched.station === 'เต็นท์/มุมปรึกษาส่วนตัว') {
+            pointSel.value = 'เต็นท์/มุมปรึกษาส่วนตัว';
+          } else if (matched.station === 'จุดพักคอยประชาชน') {
+            pointSel.value = 'จุดพักคอย (ทีมเดินเท้า)';
+          } else if (matched.station === 'ทีมเดินเท้าภาคสนาม') {
+            pointSel.value = 'ระหว่างเดินเท้าลาดตระเวน';
+          }
+          if (matched.tambon) {
+            document.getElementById('careTambon').value = matched.tambon;
+          }
+          const sevSel = document.getElementById('careSeverity');
+          if (matched.riskLevel === 'สูง/รุนแรง' || matched.urgent) {
+            sevSel.value = 'ฉุกเฉิน';
+          } else if (matched.riskLevel === 'เฝ้าระวัง' || matched.riskLevel === 'ปานกลาง') {
+            sevSel.value = 'เฝ้าระวัง';
+          } else {
+            sevSel.value = 'ปกติ';
+          }
+        }
+      }
+
+      const careSearchEl = document.getElementById('careClientSearch');
+      const careResultsEl = document.getElementById('careClientResults');
+      careSearchEl.addEventListener('focus', () => filterCareClientResults(true));
+      careSearchEl.addEventListener('input', () => filterCareClientResults(true));
+      document.getElementById('btnClearClientSearch').addEventListener('click', () => {
+        careSearchEl.value = '';
+        document.getElementById('careClient').value = '';
+        filterCareClientResults(true);
+        careSearchEl.focus();
+      });
+      document.addEventListener('click', (e) => {
+        if (!careSearchEl.contains(e.target) && !careResultsEl.contains(e.target)) {
+          careResultsEl.classList.add('hidden');
+        }
+      });
+
+      document.getElementById('care3sForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const client = document.getElementById('careClient').value.trim();
+        if (!client) return;
+        const point = document.getElementById('carePoint').value;
+        const tambon = document.getElementById('careTambon').value;
+        const look = Array.from(document.querySelectorAll('input[name="look"]:checked')).map(i => i.value);
+        const listen = Array.from(document.querySelectorAll('input[name="listen"]:checked')).map(i => i.value);
+        const link = Array.from(document.querySelectorAll('input[name="link"]:checked')).map(i => i.value);
+        const severity = document.getElementById('careSeverity').value;
+        const note = document.getElementById('careNote').value.trim();
+
+        state.care3s.unshift({
+          id: 'c3-' + Date.now(),
+          client,
+          point,
+          tambon,
+          look,
+          listen,
+          link,
+          severity,
+          note,
+          recordedBy: (state.activeOperator && state.activeOperator.name) || 'ทีม MCATT',
+          time: nowTime()
+        });
+        saveState();
+        gasCall('saveCare3s', state.care3s[0]);
+        renderCare3s();
+        e.target.reset();
+        document.getElementById('careClientSearch').value = '';
+        document.getElementById('btnClearClientSearch').classList.add('hidden');
+        showToast('บันทึกปฏิบัติการ 3 ส. เรียบร้อย');
+      });
+
+      document.querySelectorAll('.care-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          careFilter = btn.dataset.filter;
+          document.querySelectorAll('.care-filter-btn').forEach(b => {
+            const active = b.dataset.filter === careFilter;
+            b.classList.toggle('bg-slate-800', active);
+            b.classList.toggle('text-white', active);
+            b.classList.toggle('bg-slate-100', !active);
+            b.classList.toggle('text-slate-600', !active);
+          });
+          renderCare3s();
+        });
+      });
+
+      function renderCare3s() {
+        const container = document.getElementById('care3sList');
+        const filtered = careFilter === 'all' ? state.care3s : state.care3s.filter(x => x.severity === careFilter);
+        if (filtered.length === 0) {
+          container.innerHTML = '<p class="text-xs text-slate-400 text-center py-3">ไม่พบบันทึกในหมวดนี้</p>';
+          return;
+        }
+        container.innerHTML = filtered.map(item => {
+          const badgeCls = item.severity === 'ฉุกเฉิน' ? 'bg-rose-100 text-rose-800 border-rose-200' :
+            (item.severity === 'เฝ้าระวัง' ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-emerald-100 text-emerald-800 border-emerald-200');
+          return `
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-semibold text-slate-800">${escapeHtml(item.client)}</span>
+                <span class="px-2 py-0.5 rounded-lg border font-medium ${badgeCls}">${escapeHtml(item.severity)}</span>
+              </div>
+              <div class="text-[11px] text-slate-500">${escapeHtml(item.tambon || 'อ.ท่าสองยาง')} • ${escapeHtml(item.point)} • ${item.time} น.${item.recordedBy ? ' • ผู้บันทึก: ' + escapeHtml(item.recordedBy) : ''}</div>
+              ${item.look.length ? `<div class="text-[11px] text-sky-800"><strong>สอดส่อง:</strong> ${escapeHtml(item.look.join(', '))}</div>` : ''}
+              ${item.listen.length ? `<div class="text-[11px] text-emerald-800"><strong>ใส่ใจ:</strong> ${escapeHtml(item.listen.join(', '))}</div>` : ''}
+              ${item.link.length ? `<div class="text-[11px] text-amber-800"><strong>ส่งต่อ:</strong> ${escapeHtml(item.link.join(', '))}</div>` : ''}
+              ${item.note ? `<div class="text-[11px] text-slate-600 italic">"${escapeHtml(item.note)}"</div>` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+
+      const CAT5_ITEMS = [
+        { id: 'c5_1', label: '5.1 Hyperventilation' },
+        { id: 'c5_2', label: '5.2 ปฏิกิริยาโศกเศร้า' },
+        { id: 'c5_3', label: '5.3 เสี่ยงซึมเศร้า' },
+        { id: 'c5_4', label: '5.4 เสี่ยงฆ่าตัวตาย' },
+        { id: 'c5_5', label: '5.5 ภาวะเครียด' },
+        { id: 'c5_6', label: '5.6 โรคทางจิตเวช' }
+      ];
+      const CAT6_ITEMS = [
+        { id: 'c6_1', label: '6.1 ปฐมพยาบาลทางจิตใจ (PFA)' },
+        { id: 'c6_2', label: '6.2 การให้คำปรึกษา' },
+        { id: 'c6_3', label: '6.3 ส่งพบจิตแพทย์' }
+      ];
+
+      // Dashboard & Chart
+      const TAMBONS_TSY = ['ต.ท่าสองยาง', 'ต.แม่ต้าน', 'ต.แม่สอง', 'ต.แม่หละ', 'ต.แม่วะหลวง', 'ต.แม่อุสุ'];
+      const EVENT_FULL_TITLE = 'พิธีถวายดอกไม้จันทน์และพิธีบำเพ็ญกุศลเถ้าดอกไม้จันทน์ของประชาชนในอำเภอท่าสองยาง เนื่องในงานพระราชพิธีถวายพระเพลิงพระบรมศพ สมเด็จพระนางเจ้าสิริกิติ์ พระบรมราชินีนาถ พระบรมราชชนนีพันปีหลวง วันที่ 16 ธันวาคม 2569';
+      document.getElementById('dashTambonFilter').addEventListener('change', renderDashboard);
+      document.getElementById('dashRoundFilter').addEventListener('change', renderDashboard);
+
+      function renderDashboard() {
+        const selectedTambon = document.getElementById('dashTambonFilter').value;
+        const selectedRound = document.getElementById('dashRoundFilter').value;
+        const checkinsFiltered = selectedTambon === 'all' ? state.checkins : state.checkins.filter(x => x.tambon === selectedTambon);
+        const screeningsFiltered = state.screenings.filter(x => {
+          const okT = selectedTambon === 'all' || x.tambon === selectedTambon;
+          const okR = selectedRound === 'all' || x.round === selectedRound;
+          return okT && okR;
+        });
+        const careFiltered = selectedTambon === 'all' ? state.care3s : state.care3s.filter(x => x.tambon === selectedTambon);
+
+        document.getElementById('kpiStaffCount').textContent = checkinsFiltered.length;
+        document.getElementById('kpiScreenCount').textContent = screeningsFiltered.length;
+        document.getElementById('kpiCareCount').textContent = careFiltered.length;
+        const highRiskCount = screeningsFiltered.filter(s => s.urgent || s.riskLevel === 'สูง/รุนแรง' || s.riskLevel === 'เฝ้าระวัง').length;
+        document.getElementById('kpiHighRiskCount').textContent = highRiskCount;
+
+        // Per-tambon summary
+        const tambonSummaryEl = document.getElementById('tambonSummaryList');
+        tambonSummaryEl.innerHTML = TAMBONS_TSY.map(t => {
+          const totalT = state.screenings.filter(s => s.tambon === t).length;
+          const riskT = state.screenings.filter(s => s.tambon === t && (s.urgent || s.riskLevel === 'สูง/รุนแรง' || s.riskLevel === 'เฝ้าระวัง')).length;
+          return `
+            <div class="p-2.5 rounded-xl border ${selectedTambon === t ? 'bg-emerald-50 border-emerald-300' : 'bg-slate-50 border-slate-100'} flex items-center justify-between">
+              <span class="font-medium text-slate-700">${t}</span>
+              <span class="text-[11px] font-semibold ${riskT > 0 ? 'text-rose-700' : 'text-emerald-700'}">${totalT} ราย (เสี่ยง ${riskT})</span>
+            </div>
+          `;
+        }).join('');
+
+        // Auto-aggregate หมวด 5 & หมวด 6 from screeningsFiltered
+        let cat5TotalSum = 0;
+        const cat5Counts = {};
+        CAT5_ITEMS.forEach(i => { cat5Counts[i.id] = 0; });
+        let cat6TotalSum = 0;
+        const cat6Counts = {};
+        CAT6_ITEMS.forEach(i => { cat6Counts[i.id] = 0; });
+
+        screeningsFiltered.forEach(scr => {
+          (scr.cat5 || []).forEach(code => {
+            if (cat5Counts[code] !== undefined) {
+              cat5Counts[code]++;
+              cat5TotalSum++;
+            }
+          });
+          (scr.cat6 || []).forEach(code => {
+            if (cat6Counts[code] !== undefined) {
+              cat6Counts[code]++;
+              cat6TotalSum++;
+            }
+          });
+        });
+
+        document.getElementById('dashCat5Total').textContent = 'รวม ' + cat5TotalSum + ' รายการ';
+        document.getElementById('dashCat5List').innerHTML = CAT5_ITEMS.map(item => `
+          <div class="p-2 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-1">
+            <span class="text-slate-700 truncate">${item.label}</span>
+            <span class="font-bold text-emerald-700 shrink-0">${cat5Counts[item.id]} คน</span>
+          </div>
+        `).join('');
+
+        document.getElementById('dashCat6Total').textContent = 'รวม ' + cat6TotalSum + ' รายการ';
+        document.getElementById('dashCat6List').innerHTML = CAT6_ITEMS.map(item => `
+          <div class="p-2 rounded-xl bg-sky-50/60 border border-sky-100 flex items-center justify-between gap-1">
+            <span class="text-slate-700 truncate">${item.label}</span>
+            <span class="font-bold text-sky-700 shrink-0">${cat6Counts[item.id]} คน</span>
+          </div>
+        `).join('');
+
+        // Chart data
+        const counts = { 'ปกติ/น้อย': 0, 'ปานกลาง': 0, 'เฝ้าระวัง': 0, 'สูง/รุนแรง': 0 };
+        screeningsFiltered.forEach(s => {
+          if (counts[s.riskLevel] !== undefined) counts[s.riskLevel]++;
+          else counts['ปกติ/น้อย']++;
+        });
+
+        const ctx = document.getElementById('riskChart').getContext('2d');
+        if (riskChartInstance) riskChartInstance.destroy();
+        riskChartInstance = new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels: ['ปกติ/น้อย', 'เครียดปานกลาง', 'เฝ้าระวัง', 'เสี่ยงสูง/รุนแรง'],
+            datasets: [{
+              data: [counts['ปกติ/น้อย'], counts['ปานกลาง'], counts['เฝ้าระวัง'], counts['สูง/รุนแรง']],
+              backgroundColor: ['#10b981', '#f59e0b', '#f97316', '#e11d48'],
+              borderWidth: 2,
+              borderColor: '#ffffff'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'bottom', labels: { font: { family: 'Kanit', size: 11 } } }
+            }
+          }
+        });
+
+        // Referral Queue
+        const refList = document.getElementById('referralList');
+        const urgentCases = screeningsFiltered.filter(s => s.urgent || s.riskLevel === 'สูง/รุนแรง' || s.riskLevel === 'เฝ้าระวัง');
+        if (urgentCases.length === 0) {
+          refList.innerHTML = '<p class="text-xs text-slate-400 text-center py-2">ไม่มีเคสส่งต่อค้างอยู่</p>';
+        } else {
+          refList.innerHTML = urgentCases.map(c => {
+            const nextStatus = c.status === 'รอส่งต่อ' ? 'ส่งต่อแล้ว' : (c.status === 'ส่งต่อแล้ว' ? 'ติดตามเยี่ยมบ้านแล้ว' : 'รอส่งต่อ');
+            const statusCls = c.status === 'รอส่งต่อ' ? 'bg-rose-100 text-rose-800' : (c.status === 'ส่งต่อแล้ว' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800');
+            return `
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+                <div class="min-w-0">
+                  <div class="font-semibold text-slate-800 truncate">${escapeHtml(c.client)}</div>
+                  <div class="text-[11px] text-slate-500">${escapeHtml(c.tambon || 'อ.ท่าสองยาง')} • ST-5:${c.st5} | 9Q:${c.q9} | 8Q:${c.q8 || 0}</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" data-id="${c.id}" class="ref-print-btn px-2 py-1.5 rounded-lg bg-slate-800 text-white text-[11px] font-medium hover:bg-slate-700" title="พิมพ์ใบส่งต่อ A4">
+                    ใบส่งต่อ A4
+                  </button>
+                  <button type="button" data-id="${c.id}" data-next="${nextStatus}" class="ref-status-btn px-2.5 py-1.5 rounded-lg font-semibold transition ${statusCls}">
+                    ${escapeHtml(c.status)}
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          refList.querySelectorAll('.ref-status-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const target = state.screenings.find(x => x.id === btn.dataset.id);
+              if (target) {
+                target.status = btn.dataset.next;
+                saveState();
+                gasCall('updateReferralStatus', target.id, target.status);
+                renderDashboard();
+                showToast('อัปเดตสถานะเป็น "' + target.status + '"');
+              }
+            });
+          });
+          refList.querySelectorAll('.ref-print-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const target = state.screenings.find(x => x.id === btn.dataset.id);
+              if (target) printReferralA4(target);
+            });
+          });
+        }
+      }
+
+      // Modals
+      const sosModal = document.getElementById('sosModal');
+      document.getElementById('btnOpenSosModal').addEventListener('click', () => {
+        sosModal.classList.remove('hidden');
+        sosModal.classList.add('flex');
+      });
+      document.getElementById('btnCloseSosModal').addEventListener('click', () => {
+        sosModal.classList.add('hidden');
+        sosModal.classList.remove('flex');
+      });
+
+      const debriefModal = document.getElementById('debriefModal');
+      document.getElementById('btnOpenDebriefModal').addEventListener('click', () => {
+        debriefModal.classList.remove('hidden');
+        debriefModal.classList.add('flex');
+      });
+      document.getElementById('btnCloseDebriefModal').addEventListener('click', () => {
+        debriefModal.classList.add('hidden');
+        debriefModal.classList.remove('flex');
+      });
+      document.getElementById('debriefForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.debriefs.unshift({
+          staff: document.getElementById('debriefStaff').value.trim(),
+          fatigue: document.getElementById('debriefFatigue').value,
+          lesson: document.getElementById('debriefLesson').value.trim(),
+          time: nowTime()
+        });
+        saveState();
+        gasCall('saveDebrief', state.debriefs[0]);
+        e.target.reset();
+        debriefModal.classList.add('hidden');
+        debriefModal.classList.remove('flex');
+        showToast('บันทึก Debriefing หลังภารกิจเรียบร้อย');
+      });
+
+      // Export & Print & Reset
+      document.getElementById('btnExportJson').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'mcatt_report_2569.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('ส่งออกไฟล์รายงาน JSON แล้ว');
+      });
+
+      const LOGO_STORAGE_KEY = 'mcatt_logo_data_2569';
+      const BRAND_STORAGE_KEY = 'mcatt_brand_settings_2569';
+      const GAS_API_KEY = 'mcatt_gas_api_url_2569';
+      const QUEUE_KEY = 'mcatt_offline_queue_2569';
+
+      function getBrandSettings() {
+        const defaults = {
+          title: 'ทีม MCATT อ.ท่าสองยาง',
+          subtitle: 'พิธีถวายดอกไม้จันทน์ฯ สมเด็จพระพันปีหลวง',
+          eventTitle: EVENT_FULL_TITLE,
+          passcode: '1234'
+        };
+        try {
+          const raw = localStorage.getItem(BRAND_STORAGE_KEY);
+          if (raw) return Object.assign({}, defaults, JSON.parse(raw));
+        } catch (e) {}
+        return defaults;
+      }
+
+      function getSavedLogo() {
+        try { return localStorage.getItem(LOGO_STORAGE_KEY) || ''; } catch (e) { return ''; }
+      }
+
+      function getGasApiUrl() {
+        try { return localStorage.getItem(GAS_API_KEY) || ''; } catch (e) { return ''; }
+      }
+
+      function getOfflineQueue() {
+        try {
+          const raw = localStorage.getItem(QUEUE_KEY);
+          return raw ? JSON.parse(raw) : [];
+        } catch (e) { return []; }
+      }
+
+      function setOfflineQueue(q) {
+        try { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); } catch (e) {}
+        updateSyncStatusUI();
+      }
+
+      function updateSyncStatusUI() {
+        const txtEl = document.getElementById('syncStatusText');
+        const btnEl = document.getElementById('btnSyncQueue');
+        if (!txtEl || !btnEl) return;
+        const q = getOfflineQueue();
+        const online = typeof navigator === 'undefined' ? true : navigator.onLine;
+        if (!online) {
+          txtEl.textContent = q.length ? `ออฟไลน์ (${q.length})` : 'ออฟไลน์';
+          btnEl.className = 'px-2 py-0.5 rounded-lg bg-amber-600 text-white border border-amber-400 text-[10px] font-semibold';
+        } else if (q.length > 0) {
+          txtEl.textContent = `ซิงก์ค้าง (${q.length})`;
+          btnEl.className = 'px-2 py-0.5 rounded-lg bg-amber-500 text-slate-900 text-[10px] font-bold animate-pulse';
+        } else {
+          txtEl.textContent = 'ออนไลน์';
+          btnEl.className = 'px-2 py-0.5 rounded-lg bg-emerald-800/80 border border-emerald-600/60 text-[10px] font-medium hover:bg-emerald-700 transition';
+        }
+      }
+
+      function applyLogoToHeader() {
+        const src = getSavedLogo();
+        const img = document.getElementById('headerLogoImg');
+        const ico = document.getElementById('headerLogoIcon');
+        if (src) {
+          img.src = src;
+          img.classList.remove('hidden');
+          ico.classList.add('hidden');
+        } else {
+          img.src = '';
+          img.classList.add('hidden');
+          ico.classList.remove('hidden');
+        }
+        const brand = getBrandSettings();
+        document.getElementById('headerMainTitle').textContent = brand.title;
+        document.getElementById('headerSubTitle').textContent = brand.subtitle;
+      }
+
+      const passcodeModal = document.getElementById('passcodeModal');
+      const logoModal = document.getElementById('logoModal');
+
+      function openSettingsAfterUnlock() {
+        const brand = getBrandSettings();
+        document.getElementById('brandTitleInput').value = brand.title;
+        document.getElementById('brandSubInput').value = brand.subtitle;
+        document.getElementById('brandEventInput').value = brand.eventTitle;
+        document.getElementById('newPasscodeInput').value = '';
+        document.getElementById('gasApiUrlInput').value = getGasApiUrl();
+        document.getElementById('logoUrlInput').value = getSavedLogo().startsWith('http') ? getSavedLogo() : '';
+        logoModal.classList.remove('hidden');
+        logoModal.classList.add('flex');
+      }
+
+      function promptAdminPasscode() {
+        document.getElementById('adminPasscodeInput').value = '';
+        document.getElementById('passcodeErrorMsg').classList.add('hidden');
+        passcodeModal.classList.remove('hidden');
+        passcodeModal.classList.add('flex');
+        setTimeout(() => document.getElementById('adminPasscodeInput').focus(), 50);
+      }
+
+      document.getElementById('btnOpenAdminLock').addEventListener('click', promptAdminPasscode);
+      document.getElementById('btnOpenLogoModal').addEventListener('click', promptAdminPasscode);
+      document.getElementById('btnClosePasscodeModal').addEventListener('click', () => {
+        passcodeModal.classList.add('hidden');
+        passcodeModal.classList.remove('flex');
+      });
+
+      document.getElementById('passcodeForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = document.getElementById('adminPasscodeInput').value.trim();
+        if (val === (getBrandSettings().passcode || '1234')) {
+          passcodeModal.classList.add('hidden');
+          passcodeModal.classList.remove('flex');
+          openSettingsAfterUnlock();
+        } else {
+          document.getElementById('passcodeErrorMsg').classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('btnCloseLogoModal').addEventListener('click', () => {
+        logoModal.classList.add('hidden');
+        logoModal.classList.remove('flex');
+      });
+      document.getElementById('logoFileInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try { localStorage.setItem(LOGO_STORAGE_KEY, reader.result); } catch (err) {}
+          applyLogoToHeader();
+          showToast('อัปโหลดโลโก้เรียบร้อย');
+        };
+        reader.readAsDataURL(file);
+      });
+      document.getElementById('btnSaveLogo').addEventListener('click', () => {
+        const current = getBrandSettings();
+        const title = document.getElementById('brandTitleInput').value.trim() || current.title;
+        const subtitle = document.getElementById('brandSubInput').value.trim() || current.subtitle;
+        const eventTitle = document.getElementById('brandEventInput').value.trim() || EVENT_FULL_TITLE;
+        const newPass = document.getElementById('newPasscodeInput').value.trim();
+        const passcode = newPass || current.passcode || '1234';
+        const apiUrl = document.getElementById('gasApiUrlInput').value.trim();
+        try {
+          localStorage.setItem(BRAND_STORAGE_KEY, JSON.stringify({ title, subtitle, eventTitle, passcode }));
+          if (apiUrl) localStorage.setItem(GAS_API_KEY, apiUrl);
+          else localStorage.removeItem(GAS_API_KEY);
+        } catch (err) {}
+        const url = document.getElementById('logoUrlInput').value.trim();
+        if (url) {
+          try { localStorage.setItem(LOGO_STORAGE_KEY, url); } catch (err) {}
+        }
+        applyLogoToHeader();
+        const savedLogo = getSavedLogo();
+        gasCall('saveSettings', { title, subtitle, eventTitle, logo: savedLogo, passcode });
+        logoModal.classList.add('hidden');
+        logoModal.classList.remove('flex');
+        showToast('บันทึกการตั้งค่าและซิงก์แล้ว');
+      });
+      document.getElementById('btnClearLogo').addEventListener('click', () => {
+        try { localStorage.removeItem(LOGO_STORAGE_KEY); } catch (err) {}
+        applyLogoToHeader();
+        showToast('ล้างโลโก้แล้ว');
+      });
+
+      function printHeaderHtml(docTitle, subtitle) {
+        const logoSrc = getSavedLogo();
+        return `
+          <div style="display:flex;align-items:center;gap:14px;border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:12px;">
+            ${logoSrc ? `<img src="${logoSrc}" alt="Logo" style="width:64px;height:64px;object-fit:contain;" />` : ''}
+            <div style="flex:1;">
+              <div style="font-size:15px;font-weight:700;color:#0f172a;">${docTitle}</div>
+              <div style="font-size:12px;color:#334155;line-height:1.4;">${escapeHtml(getBrandSettings().eventTitle)}</div>
+              ${subtitle ? `<div style="font-size:12px;font-weight:600;color:#065f46;margin-top:2px;">${subtitle}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      function printSummaryA4() {
+        const selTambon = document.getElementById('dashTambonFilter').value;
+        const selRound = document.getElementById('dashRoundFilter').value;
+        const rows = state.screenings.filter(x => (selTambon === 'all' || x.tambon === selTambon) && (selRound === 'all' || x.round === selRound));
+
+        const c5Counts = {}; CAT5_ITEMS.forEach(i => c5Counts[i.id] = 0);
+        const c6Counts = {}; CAT6_ITEMS.forEach(i => c6Counts[i.id] = 0);
+        let c5Total = 0, c6Total = 0;
+        rows.forEach(r => {
+          (r.cat5 || []).forEach(c => { if (c5Counts[c] !== undefined) { c5Counts[c]++; c5Total++; } });
+          (r.cat6 || []).forEach(c => { if (c6Counts[c] !== undefined) { c6Counts[c]++; c6Total++; } });
+        });
+
+        const tambonRowsHtml = TAMBONS_TSY.map(t => {
+          const tRows = rows.filter(r => r.tambon === t);
+          const urg = tRows.filter(r => r.urgent).length;
+          return `<tr><td style="border:1px solid #cbd5e1;padding:5px 8px;">${t}</td><td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:center;">${tRows.length}</td><td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:center;">${urg}</td></tr>`;
+        }).join('');
+
+        const c5RowsHtml = CAT5_ITEMS.map(i => `<tr><td style="border:1px solid #cbd5e1;padding:5px 8px;">${i.label}</td><td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:center;">${c5Counts[i.id]}</td></tr>`).join('');
+        const c6RowsHtml = CAT6_ITEMS.map(i => `<tr><td style="border:1px solid #cbd5e1;padding:5px 8px;">${i.label}</td><td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:center;">${c6Counts[i.id]}</td></tr>`).join('');
+
+        const printEl = document.getElementById('printArea');
+        printEl.innerHTML = `
+          ${printHeaderHtml('รายงานสรุปผลการปฏิบัติงานทีม MCATT ระดับอำเภอ (หมวด 5 – หมวด 6)', `พื้นที่: ${selTambon === 'all' ? 'ทุกตำบล (6 ตำบล อ.ท่าสองยาง)' : selTambon} | รอบเวลา: ${selRound === 'all' ? 'รอบที่ 1 (09.00–16.00 น.) และ รอบที่ 2 (18.00–21.30 น.)' : selRound}`)}
+          <div style="font-size:13px;margin-bottom:10px;">จำนวนผู้เข้ารับการคัดกรองทั้งหมด: <strong>${rows.length}</strong> ราย | ส่งต่อฉุกเฉิน: <strong>${rows.filter(r => r.urgent).length}</strong> ราย</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;font-size:12px;">
+            <div>
+              <div style="font-weight:700;margin-bottom:4px;">หมวด 5 ประเมินสุขภาพจิต</div>
+              <table style="width:100%;border-collapse:collapse;">
+                <thead><tr style="background:#f1f5f9;"><th style="border:1px solid #cbd5e1;padding:5px 8px;text-align:left;">รายการ</th><th style="border:1px solid #cbd5e1;padding:5px 8px;">จำนวน (คน)</th></tr></thead>
+                <tbody>${c5RowsHtml}<tr style="background:#ecfdf5;font-weight:700;"><td style="border:1px solid #cbd5e1;padding:5px 8px;">รวมหมวด 5</td><td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:center;">${c5Total}</td></tr></tbody>
+              </table>
+            </div>
+            <div>
+              <div style="font-weight:700;margin-bottom:4px;">หมวด 6 การดูแลสุขภาพจิต</div>
+              <table style="width:100%;border-collapse:collapse;margin-bottom:10px;">
+                <thead><tr style="background:#f1f5f9;"><th style="border:1px solid #cbd5e1;padding:5px 8px;text-align:left;">รายการ</th><th style="border:1px solid #cbd5e1;padding:5px 8px;">จำนวน (คน)</th></tr></thead>
+                <tbody>${c6RowsHtml}<tr style="background:#f0f9ff;font-weight:700;"><td style="border:1px solid #cbd5e1;padding:5px 8px;">รวมหมวด 6</td><td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:center;">${c6Total}</td></tr></tbody>
+              </table>
+              <div style="font-weight:700;margin-bottom:4px;">สรุปแยก 6 ตำบล อ.ท่าสองยาง</div>
+              <table style="width:100%;border-collapse:collapse;">
+                <thead><tr style="background:#f1f5f9;"><th style="border:1px solid #cbd5e1;padding:5px 8px;text-align:left;">ตำบล</th><th style="border:1px solid #cbd5e1;padding:5px 8px;">คัดกรอง</th><th style="border:1px solid #cbd5e1;padding:5px 8px;">ส่งต่อ</th></tr></thead>
+                <tbody>${tambonRowsHtml}</tbody>
+              </table>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:28px;font-size:12px;text-align:center;">
+            <div>${(state.activeOperator && state.activeOperator.signature) ? `<img src="${state.activeOperator.signature}" alt="ลายเซ็น" style="height:44px;margin:0 auto 2px;object-fit:contain;" />` : 'ลงชื่อ......................................................ผู้รายงาน<br/>'}(${escapeHtml((state.activeOperator && state.activeOperator.name) || '....................................................')})<br/>ผู้รายงาน • ทีม MCATT อำเภอท่าสองยาง</div>
+            <div>ลงชื่อ......................................................ผู้รับรอง<br/>(....................................................)<br/>หัวหน้าทีม MCATT / ผู้บังคับบัญชา</div>
+          </div>
+        `;
+        window.print();
+      }
+
+      function printReferralA4(c) {
+        const cat5Txt = (c.cat5 || []).map(id => (CAT5_ITEMS.find(x => x.id === id) || {}).label || id).join(', ') || '-';
+        const cat6Txt = (c.cat6 || []).map(id => (CAT6_ITEMS.find(x => x.id === id) || {}).label || id).join(', ') || '-';
+        const printEl = document.getElementById('printArea');
+        printEl.innerHTML = `
+          ${printHeaderHtml('แบบส่งต่อผู้รับบริการฉุกเฉิน / ติดตามดูแลต่อเนื่อง (MCATT Referral Slip)', `รอบเวลา: ${escapeHtml(c.round || '16 ธ.ค. 2569')} | เวลาบันทึก: ${escapeHtml(c.time)} น.`)}
+          <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:14px;">
+            <tr><td style="border:1px solid #cbd5e1;padding:7px 10px;width:32%;background:#f8fafc;font-weight:600;">ชื่อ-สกุล / รหัสอ้างอิง</td><td style="border:1px solid #cbd5e1;padding:7px 10px;">${escapeHtml(c.client)} (อายุ ${c.age || '-'} ปี)</td></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f8fafc;font-weight:600;">ภูมิลำเนา / ตำบล</td><td style="border:1px solid #cbd5e1;padding:7px 10px;">${escapeHtml(c.tambon || '-')} อ.ท่าสองยาง จ.ตาก</td></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f8fafc;font-weight:600;">กลุ่มเป้าหมาย &amp; จุดพบ</td><td style="border:1px solid #cbd5e1;padding:7px 10px;">${escapeHtml(c.group)} • ${escapeHtml(c.station)}</td></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f8fafc;font-weight:600;">ผลการประเมินสุขภาพจิต</td><td style="border:1px solid #cbd5e1;padding:7px 10px;">ST-5 = <strong>${c.st5}</strong> | 2Q = <strong>${c.q2Positive ? 'เสี่ยง' : 'ปกติ'}</strong> | 9Q = <strong>${c.q9}</strong> | 8Q = <strong>${c.q8 || 0}</strong></td></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f8fafc;font-weight:600;">หมวด 5 ประเมินที่พบ</td><td style="border:1px solid #cbd5e1;padding:7px 10px;">${escapeHtml(cat5Txt)}</td></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:7px 10px;background:#f8fafc;font-weight:600;">หมวด 6 การดูแลเบื้องต้น</td><td style="border:1px solid #cbd5e1;padding:7px 10px;">${escapeHtml(cat6Txt)}</td></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:7px 10px;background:#fff1f2;font-weight:600;color:#9f1239;">ระดับความเสี่ยง &amp; สถานะ</td><td style="border:1px solid #cbd5e1;padding:7px 10px;font-weight:700;color:#9f1239;">${escapeHtml(c.riskLevel)} (${escapeHtml(c.status)})</td></tr>
+          </table>
+          <div style="border:1px dashed #94a3b8;padding:10px;border-radius:6px;font-size:12px;margin-bottom:28px;">
+            <strong>บันทึกเพิ่มเติมสำหรับแพทย์ / โรงพยาบาลปลายทาง / ทีมเยี่ยมบ้าน:</strong><br/><br/><br/>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;font-size:12px;text-align:center;">
+            <div>${(c.recordedSignature || (state.activeOperator && state.activeOperator.signature)) ? `<img src="${c.recordedSignature || state.activeOperator.signature}" alt="ลายเซ็น" style="height:44px;margin:0 auto 2px;object-fit:contain;" />` : 'ลงชื่อ......................................................ผู้ส่งต่อ<br/>'}(${escapeHtml(c.recordedBy || (state.activeOperator && state.activeOperator.name) || '....................................................')})<br/>ผู้ส่งต่อ • ทีม MCATT อำเภอท่าสองยาง</div>
+            <div>ลงชื่อ......................................................ผู้รับส่งต่อ<br/>(....................................................)<br/>โรงพยาบาล / หน่วยงานปลายทาง</div>
+          </div>
+        `;
+        window.print();
+      }
+
+      document.getElementById('btnPrintReport').addEventListener('click', printSummaryA4);
+
+      function enqueueOffline(action, payload) {
+        const q = getOfflineQueue();
+        q.push({ action, payload, ts: Date.now() });
+        setOfflineQueue(q);
+      }
+
+      async function flushOfflineQueue() {
+        const q = getOfflineQueue();
+        if (q.length === 0) {
+          showToast('ไม่มีข้อมูลค้างซิงก์');
+          return;
+        }
+        const apiUrl = getGasApiUrl();
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+          q.forEach(item => {
+            try {
+              if (item.action === 'updateReferralStatus') {
+                google.script.run.updateReferralStatus(item.payload.id, item.payload.status);
+              } else if (typeof google.script.run[item.action] === 'function') {
+                google.script.run[item.action](item.payload);
+              }
+            } catch (e) {}
+          });
+          setOfflineQueue([]);
+          showToast('ซิงก์ข้อมูลค้างส่งเรียบร้อย');
+          return;
+        }
+        if (!apiUrl || !navigator.onLine) {
+          showToast('รอสัญญาณเน็ตหรือตั้งค่าลิงก์ API ก่อนซิงก์');
+          return;
+        }
+        try {
+          const res = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'syncBatch', data: { queue: q } })
+          });
+          if (res.ok) {
+            setOfflineQueue([]);
+            showToast('ซิงก์ข้อมูลขึ้น Google Sheet สำเร็จ (' + q.length + ' รายการ)');
+          }
+        } catch (err) {
+          showToast('ซิงก์ไม่สำเร็จ ข้อมูลยังถูกเก็บในเครื่อง');
+        }
+      }
+
+      function gasCall(fnName) {
+        const args = Array.prototype.slice.call(arguments, 1);
+        const payload = fnName === 'updateReferralStatus' ? { id: args[0], status: args[1] } : args[0];
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+          try {
+            const runner = google.script.run.withFailureHandler(() => enqueueOffline(fnName, payload));
+            if (typeof runner[fnName] === 'function') {
+              runner[fnName].apply(runner, args);
+            }
+          } catch (err) {
+            enqueueOffline(fnName, payload);
+          }
+          return;
+        }
+
+        const apiUrl = getGasApiUrl();
+        if (apiUrl) {
+          if (!navigator.onLine) {
+            enqueueOffline(fnName, payload);
+            return;
+          }
+          fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: fnName, data: payload })
+          }).catch(() => enqueueOffline(fnName, payload));
+        }
+      }
+
+      document.getElementById('btnSyncQueue').addEventListener('click', flushOfflineQueue);
+      window.addEventListener('online', () => {
+        updateSyncStatusUI();
+        if (getOfflineQueue().length > 0) flushOfflineQueue();
+      });
+      window.addEventListener('offline', updateSyncStatusUI);
+
+      document.getElementById('btnResetDemo').addEventListener('click', () => {
+        state = getDefaultState();
+        saveState();
+        renderCheckins();
+        renderCareClientOptions();
+        renderCare3s();
+        renderDashboard();
+        showToast('รีเซ็ตข้อมูลเริ่มต้นเรียบร้อย');
+      });
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // Initial render
+      updateReadinessProgress();
+      applyLogoToHeader();
+      resizeSigCanvas();
+      renderActiveOperator();
+      renderCheckins();
+      renderST5();
+      renderQ2();
+      renderQ9();
+      renderQ8();
+      renderCareClientOptions();
+      renderCare3s();
+      function applyRemoteBundle(remote) {
+        if (!remote) return;
+        if (remote.settings) {
+          try {
+            localStorage.setItem(BRAND_STORAGE_KEY, JSON.stringify({
+              title: remote.settings.title,
+              subtitle: remote.settings.subtitle,
+              eventTitle: remote.settings.eventTitle,
+              passcode: remote.settings.passcode || '1234'
+            }));
+            if (remote.settings.logo !== undefined) {
+              localStorage.setItem(LOGO_STORAGE_KEY, remote.settings.logo);
+            }
+          } catch (e) {}
+          applyLogoToHeader();
+        }
+        if (Array.isArray(remote.screenings) && remote.screenings.length > 0) {
+          state.checkins = remote.checkins || state.checkins;
+          state.screenings = remote.screenings || state.screenings;
+          state.care3s = remote.care3s || state.care3s;
+          saveState();
+          renderActiveOperator();
+          renderCheckins();
+          renderCareClientOptions();
+          renderCare3s();
+          renderDashboard();
+        }
+      }
+
+      updateSyncStatusUI();
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run.withSuccessHandler(applyRemoteBundle).getInitialData();
+      } else if (getGasApiUrl() && navigator.onLine) {
+        fetch(getGasApiUrl() + '?action=getInitialData')
+          .then(r => r.json())
+          .then(applyRemoteBundle)
+          .catch(() => {});
+      }
+      if (window.lucide) window.lucide.createIcons();
+      if ('serviceWorker' in navigator && window.location.protocol.startsWith('http') && !window.location.hostname.includes('script.google')) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js').catch(function () {});
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
