@@ -267,15 +267,29 @@
             </button>
             <input id="idCardCameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
           </div>
-          <div class="grid grid-cols-3 gap-2.5">
-            <div class="col-span-2">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="clientCid" class="block text-xs font-medium text-slate-600 mb-1">เลขบัตรประชาชน (13 หลัก)</label>
+              <input id="clientCid" type="text" inputmode="numeric" maxlength="17" placeholder="เช่น 1-6399-00123-45-6" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
               <label for="clientName" class="block text-xs font-medium text-slate-600 mb-1">ชื่อ-สกุล / รหัสอ้างอิง</label>
               <input id="clientName" type="text" placeholder="เช่น นาย ก. หรือ เคส-005" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
             </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="col-span-2">
+              <label for="clientDob" class="block text-xs font-medium text-slate-600 mb-1">วัน/เดือน/ปีเกิด (พ.ศ.) <span class="text-[11px] font-normal text-emerald-700">คำนวณอายุอัตโนมัติ</span></label>
+              <input id="clientDob" type="text" placeholder="เช่น 14/08/2515 หรือ 2515" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
             <div>
               <label for="clientAge" class="block text-xs font-medium text-slate-600 mb-1">อายุ (ปี)</label>
-              <input id="clientAge" type="number" min="1" max="120" placeholder="เช่น 58" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <input id="clientAge" type="number" min="0" max="120" placeholder="เช่น 54" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
             </div>
+          </div>
+          <div>
+            <label for="clientAddress" class="block text-xs font-medium text-slate-600 mb-1">ที่อยู่ตามบัตร / ที่อยู่ปัจจุบัน</label>
+            <input id="clientAddress" type="text" placeholder="เช่น 99 หมู่ 2 ต.แม่ต้าน อ.ท่าสองยาง จ.ตาก" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
@@ -715,6 +729,20 @@
             <span id="dashCat6Total" class="px-2.5 py-0.5 rounded-lg bg-sky-100 text-sky-800 text-xs font-bold">รวม 0</span>
           </div>
           <div id="dashCat6List" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs"></div>
+        </div>
+
+        <!-- Drill-down Client List (Click Tambon / หมวด 5 / หมวด 6) -->
+        <div id="drilldownSection" class="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h3 id="drilldownTitle" class="text-sm font-semibold text-slate-800 flex items-center gap-2">
+              <i data-lucide="users" class="w-4 h-4 text-emerald-600"></i>
+              <span>รายชื่อผู้รับบริการทั้งหมด</span>
+            </h3>
+            <button id="btnClearDrillFilter" type="button" class="hidden text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg hover:bg-emerald-100">
+              ดูทั้งหมด
+            </button>
+          </div>
+          <div id="drilldownList" class="space-y-2 max-h-96 overflow-y-auto pr-0.5"></div>
         </div>
 
         <!-- Referral & Home Visit Queue -->
@@ -1287,6 +1315,50 @@
         });
       }
 
+      function calcAgeFromThaiDob(dobStr) {
+        if (!dobStr) return null;
+        const s = String(dobStr).trim();
+        const thMonths = {
+          'ม.ค.': 1, 'มกราคม': 1, 'ก.พ.': 2, 'กุมภาพันธ์': 2, 'มี.ค.': 3, 'มีนาคม': 3,
+          'เม.ย.': 4, 'เมษายน': 4, 'พ.ค.': 5, 'พฤษภาคม': 5, 'มิ.ย.': 6, 'มิถุนายน': 6,
+          'ก.ค.': 7, 'กรกฎาคม': 7, 'ส.ค.': 8, 'สิงหาคม': 8, 'ก.ย.': 9, 'กันยายน': 9,
+          'ต.ค.': 10, 'ตุลาคม': 10, 'พ.ย.': 11, 'พฤศจิกายน': 11, 'ธ.ค.': 12, 'ธันวาคม': 12
+        };
+        let day = 0, month = 0, year = 0;
+        const numMatch = s.match(/^(\d{1,2})[\/\-\s](\d{1,2})[\/\-\s](\d{4})$/);
+        if (numMatch) {
+          day = parseInt(numMatch[1], 10);
+          month = parseInt(numMatch[2], 10);
+          year = parseInt(numMatch[3], 10);
+        } else {
+          const yearMatch = s.match(/(\d{4})/);
+          if (yearMatch) year = parseInt(yearMatch[1], 10);
+          const dayMatch = s.match(/^(\d{1,2})\s+/);
+          if (dayMatch) day = parseInt(dayMatch[1], 10);
+          for (const [k, mVal] of Object.entries(thMonths)) {
+            if (s.includes(k)) { month = mVal; break; }
+          }
+        }
+        if (!year) return null;
+        const beYear = year < 2400 ? year + 543 : year;
+        let age = 2569 - beYear;
+        if (month === 12 && day > 16) age -= 1;
+        return (age >= 0 && age <= 120) ? age : null;
+      }
+
+      document.getElementById('clientDob').addEventListener('input', (e) => {
+        const computed = calcAgeFromThaiDob(e.target.value);
+        if (computed !== null) {
+          document.getElementById('clientAge').value = computed;
+        }
+      });
+
+      function formatThaiCid(raw) {
+        const d = String(raw || '').replace(/\D/g, '');
+        if (d.length !== 13) return d;
+        return `${d.slice(0,1)}-${d.slice(1,5)}-${d.slice(5,10)}-${d.slice(10,12)}-${d.slice(12)}`;
+      }
+
       function applyIdCardResult(res) {
         scanIdBtnText.textContent = 'ถ่ายภาพบัตร ปชช.';
         btnScanIdCard.disabled = false;
@@ -1295,10 +1367,22 @@
           return;
         }
         const d = res.data;
+        if (d.cid) document.getElementById('clientCid').value = formatThaiCid(d.cid);
         if (d.fullName) document.getElementById('clientName').value = d.fullName;
-        if (d.age) document.getElementById('clientAge').value = d.age;
-        if (d.tambon && TAMBONS_TSY.includes(d.tambon)) {
-          document.getElementById('clientTambon').value = d.tambon;
+        if (d.dobTh) document.getElementById('clientDob').value = d.dobTh;
+        const computedAge = calcAgeFromThaiDob(d.dobTh);
+        if (computedAge !== null) {
+          document.getElementById('clientAge').value = computedAge;
+        } else if (d.age) {
+          document.getElementById('clientAge').value = d.age;
+        }
+        if (d.address) document.getElementById('clientAddress').value = d.address;
+        let matchedTambon = (d.tambon && TAMBONS_TSY.includes(d.tambon)) ? d.tambon : '';
+        if (!matchedTambon && d.address) {
+          matchedTambon = TAMBONS_TSY.find(t => d.address.includes(t.replace('ต.', ''))) || '';
+        }
+        if (matchedTambon) {
+          document.getElementById('clientTambon').value = matchedTambon;
         }
         showToast('อ่านข้อมูลบัตรประชาชนเข้าฟอร์มเรียบร้อย');
       }
@@ -1313,7 +1397,7 @@
         idScanHelpModal.classList.remove('flex');
         applyIdCardResult({
           ok: true,
-          data: { fullName: 'นายสมหมาย ใจสู้ (ตัวอย่าง)', age: 64, tambon: 'ต.แม่ต้าน' }
+          data: { cid: '1639900123456', fullName: 'นายสมหมาย ใจสู้ (ตัวอย่าง)', dobTh: '14/08/2505', age: 64, address: '99 หมู่ 2 ต.แม่ต้าน อ.ท่าสองยาง จ.ตาก', tambon: 'ต.แม่ต้าน' }
         });
       });
       document.getElementById('btnSaveQuickGeminiKey').addEventListener('click', () => {
@@ -1346,29 +1430,38 @@
         const cleanBase64 = dataUrl.replace(/^data:[^;]+;base64,/, '');
         const prompt = [
           'อ่านข้อมูลจากภาพถ่ายบัตรประชาชนไทยนี้ ตอบเป็น JSON เท่านั้น:',
-          '{ "fullName": "คำนำหน้าชื่อ ชื่อ นามสกุล", "age": ตัวเลขอายุถึง พ.ศ. 2569 (integer หรือ 0), "tambon": "ชื่อตำบล เช่น ต.แม่ต้าน หรือว่างถ้าไม่อยู่ใน 6 ตำบล อ.ท่าสองยาง" }'
+          '{ "cid": "เลขประจำตัวประชาชน 13 หลัก (เฉพาะตัวเลข หรือว่าง)", "fullName": "คำนำหน้าชื่อ ชื่อ นามสกุล", "dobTh": "วัน/เดือน/ปีเกิด พ.ศ. รูปแบบ DD/MM/YYYY เช่น 14/08/2515", "age": ตัวเลขอายุถึงวันที่ 16 ธ.ค. 2569 (integer หรือ 0), "address": "ที่อยู่ตามบัตรประชาชนภาษาไทย", "tambon": "ชื่อตำบล เช่น ต.แม่ต้าน หรือว่างถ้าไม่อยู่ใน 6 ตำบล อ.ท่าสองยาง" }'
         ].join('\n');
-        const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + encodeURIComponent(apiKey);
-        const resp = await fetchWithTimeout(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{
-              parts: [
-                { text: prompt },
-                { inlineData: { mimeType: 'image/jpeg', data: cleanBase64 } }
-              ]
-            }],
-            generationConfig: {
-              responseMimeType: 'application/json',
-              temperature: 0.1,
-              thinkingConfig: { thinkingLevel: 'low' }
-            }
-          })
-        }, 15000);
-        const json = await resp.json();
-        if (json && json.error) {
-          return { ok: false, error: 'Gemini Error: ' + (json.error.message || resp.status) };
+        const models = [
+          { id: 'gemini-3.5-flash-lite', thinking: null },
+          { id: 'gemini-3.8-flash', thinking: { thinkingLevel: 'low' } },
+          { id: 'gemini-2.5-flash', thinking: { thinkingBudget: 0 } }
+        ];
+        let json = null;
+        let lastErr = '';
+        for (const m of models) {
+          const genCfg = { responseMimeType: 'application/json', temperature: 0.1 };
+          if (m.thinking) genCfg.thinkingConfig = m.thinking;
+          const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + m.id + ':generateContent?key=' + encodeURIComponent(apiKey);
+          const resp = await fetchWithTimeout(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: prompt },
+                  { inlineData: { mimeType: 'image/jpeg', data: cleanBase64 } }
+                ]
+              }],
+              generationConfig: genCfg
+            })
+          }, 12000);
+          json = await resp.json();
+          if (json && !json.error) { lastErr = ''; break; }
+          lastErr = (json && json.error && json.error.message) ? json.error.message : String(resp.status);
+        }
+        if (lastErr) {
+          return { ok: false, error: 'Gemini Error: ' + lastErr };
         }
         const parts = (json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts) || [];
         const textPart = parts.find(p => p.text && !p.thought) || parts[parts.length - 1];
@@ -1655,8 +1748,11 @@
         q2Answers = [0, 0];
         q9Answers = [0, 0, 0, 0, 0, 0, 0, 0, 0];
         q8Answers = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+        document.getElementById('clientCid').value = '';
         document.getElementById('clientName').value = '';
+        document.getElementById('clientDob').value = '';
         document.getElementById('clientAge').value = '';
+        document.getElementById('clientAddress').value = '';
         document.getElementById('flagUrgentReferral').checked = false;
         document.querySelectorAll('input[name="scr_cat5"], input[name="scr_cat6"]').forEach(c => { c.checked = false; });
         document.getElementById('auto8QAlertBanner').classList.add('hidden');
@@ -1668,8 +1764,11 @@
       });
 
       document.getElementById('btnSaveScreening').addEventListener('click', () => {
+        const cid = document.getElementById('clientCid').value.trim();
         const client = document.getElementById('clientName').value.trim() || ('เคส-' + String(state.screenings.length + 1).padStart(3, '0'));
+        const dob = document.getElementById('clientDob').value.trim();
         const age = Number(document.getElementById('clientAge').value) || 0;
+        const address = document.getElementById('clientAddress').value.trim();
         const group = document.getElementById('clientGroup').value;
         const station = document.getElementById('clientStation').value;
         const tambon = document.getElementById('clientTambon').value;
@@ -1699,8 +1798,11 @@
 
         state.screenings.unshift({
           id: 'scr-' + Date.now(),
+          cid,
           client,
+          dob,
           age,
+          address,
           group,
           station,
           tambon,
@@ -1947,6 +2049,83 @@
       document.getElementById('dashTambonFilter').addEventListener('change', renderDashboard);
       document.getElementById('dashRoundFilter').addEventListener('change', renderDashboard);
 
+      let activeDrillFilter = null;
+
+      document.getElementById('btnClearDrillFilter').addEventListener('click', () => {
+        activeDrillFilter = null;
+        renderDashboard();
+      });
+
+      function renderDrilldownList(screeningsFiltered) {
+        const listEl = document.getElementById('drilldownList');
+        const titleEl = document.getElementById('drilldownTitle').querySelector('span');
+        const clearBtn = document.getElementById('btnClearDrillFilter');
+
+        let rows = screeningsFiltered;
+        if (activeDrillFilter) {
+          clearBtn.classList.remove('hidden');
+          if (activeDrillFilter.type === 'tambon') {
+            rows = state.screenings.filter(s => s.tambon === activeDrillFilter.value);
+          } else if (activeDrillFilter.type === 'cat5') {
+            rows = screeningsFiltered.filter(s => (s.cat5 || []).includes(activeDrillFilter.value));
+          } else if (activeDrillFilter.type === 'cat6') {
+            rows = screeningsFiltered.filter(s => (s.cat6 || []).includes(activeDrillFilter.value));
+          }
+          titleEl.textContent = `รายชื่อ: ${activeDrillFilter.label} (${rows.length} ราย)`;
+        } else {
+          clearBtn.classList.add('hidden');
+          titleEl.textContent = `รายชื่อผู้รับบริการ (${rows.length} ราย)`;
+        }
+
+        if (rows.length === 0) {
+          listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-3">ไม่พบรายชื่อในหมวดที่เลือก</p>';
+          return;
+        }
+
+        listEl.innerHTML = rows.map(c => {
+          const riskCls = c.riskLevel === 'สูง/รุนแรง' ? 'bg-rose-100 text-rose-800'
+            : (c.riskLevel === 'เฝ้าระวัง' ? 'bg-orange-100 text-orange-800'
+            : (c.riskLevel === 'ปานกลาง' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'));
+          return `
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-start justify-between gap-2 text-xs">
+              <div class="min-w-0 space-y-0.5">
+                <div class="font-semibold text-slate-800 flex items-center gap-1.5 flex-wrap">
+                  <span>${escapeHtml(c.client)}</span>
+                  ${c.age ? `<span class="text-[11px] font-normal text-slate-500">(${c.age} ปี)</span>` : ''}
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold ${riskCls}">${escapeHtml(c.riskLevel || 'ปกติ/น้อย')}</span>
+                </div>
+                ${c.cid ? `<div class="text-[11px] text-slate-600">บัตร ปชช.: ${escapeHtml(c.cid)}${c.dob ? ' | เกิด: ' + escapeHtml(c.dob) : ''}</div>` : (c.dob ? `<div class="text-[11px] text-slate-600">เกิด: ${escapeHtml(c.dob)}</div>` : '')}
+                ${c.address ? `<div class="text-[11px] text-slate-500 truncate">ที่อยู่: ${escapeHtml(c.address)}</div>` : ''}
+                <div class="text-[11px] text-slate-500">${escapeHtml(c.tambon || 'อ.ท่าสองยาง')} | ST-5:${c.st5} | 9Q:${c.q9} | 8Q:${c.q8 || 0}</div>
+                ${c.recordedBy ? `<div class="text-[11px] text-slate-400">ผู้คัดกรอง: ${escapeHtml(c.recordedBy)}</div>` : ''}
+              </div>
+              <div class="flex flex-col gap-1 shrink-0">
+                <button type="button" data-client="${escapeHtml(c.client)}" class="drill-3s-btn px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-medium hover:bg-emerald-700">
+                  บันทึก 3 ส.
+                </button>
+                <button type="button" data-id="${c.id}" class="drill-print-btn px-2.5 py-1 rounded-lg bg-slate-800 text-white text-[11px] font-medium hover:bg-slate-700">
+                  ใบส่งต่อ A4
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('.drill-3s-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            renderCareClientOptions(btn.dataset.client);
+            applySelectedScreeningClient(btn.dataset.client);
+            switchMainTab('care3s');
+          });
+        });
+        listEl.querySelectorAll('.drill-print-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = state.screenings.find(x => x.id === btn.dataset.id);
+            if (target) printReferralA4(target);
+          });
+        });
+      }
+
       function renderDashboard() {
         const selectedTambon = document.getElementById('dashTambonFilter').value;
         const selectedRound = document.getElementById('dashRoundFilter').value;
@@ -1969,11 +2148,12 @@
         tambonSummaryEl.innerHTML = TAMBONS_TSY.map(t => {
           const totalT = state.screenings.filter(s => s.tambon === t).length;
           const riskT = state.screenings.filter(s => s.tambon === t && (s.urgent || s.riskLevel === 'สูง/รุนแรง' || s.riskLevel === 'เฝ้าระวัง')).length;
+          const isAct = activeDrillFilter && activeDrillFilter.type === 'tambon' && activeDrillFilter.value === t;
           return `
-            <div class="p-2.5 rounded-xl border ${selectedTambon === t ? 'bg-emerald-50 border-emerald-300' : 'bg-slate-50 border-slate-100'} flex items-center justify-between">
+            <button type="button" data-drill-type="tambon" data-drill-val="${t}" data-drill-label="${t}" class="drill-trigger w-full text-left p-2.5 rounded-xl border cursor-pointer hover:border-emerald-400 active:scale-[0.98] transition ${isAct || selectedTambon === t ? 'bg-emerald-50 border-emerald-400 ring-1 ring-emerald-300' : 'bg-slate-50 border-slate-100'} flex items-center justify-between">
               <span class="font-medium text-slate-700">${t}</span>
               <span class="text-[11px] font-semibold ${riskT > 0 ? 'text-rose-700' : 'text-emerald-700'}">${totalT} ราย (เสี่ยง ${riskT})</span>
-            </div>
+            </button>
           `;
         }).join('');
 
@@ -2001,20 +2181,40 @@
         });
 
         document.getElementById('dashCat5Total').textContent = 'รวม ' + cat5TotalSum + ' รายการ';
-        document.getElementById('dashCat5List').innerHTML = CAT5_ITEMS.map(item => `
-          <div class="p-2 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-1">
-            <span class="text-slate-700 truncate">${item.label}</span>
-            <span class="font-bold text-emerald-700 shrink-0">${cat5Counts[item.id]} คน</span>
-          </div>
-        `).join('');
+        document.getElementById('dashCat5List').innerHTML = CAT5_ITEMS.map(item => {
+          const isAct = activeDrillFilter && activeDrillFilter.type === 'cat5' && activeDrillFilter.value === item.id;
+          return `
+            <button type="button" data-drill-type="cat5" data-drill-val="${item.id}" data-drill-label="${item.label}" class="drill-trigger w-full text-left p-2 rounded-xl border cursor-pointer hover:border-emerald-400 active:scale-[0.98] transition ${isAct ? 'bg-emerald-50 border-emerald-400 ring-1 ring-emerald-300' : 'bg-slate-50 border-slate-100'} flex items-center justify-between gap-1">
+              <span class="text-slate-700 truncate">${item.label}</span>
+              <span class="font-bold text-emerald-700 shrink-0">${cat5Counts[item.id]} คน</span>
+            </button>
+          `;
+        }).join('');
 
         document.getElementById('dashCat6Total').textContent = 'รวม ' + cat6TotalSum + ' รายการ';
-        document.getElementById('dashCat6List').innerHTML = CAT6_ITEMS.map(item => `
-          <div class="p-2 rounded-xl bg-sky-50/60 border border-sky-100 flex items-center justify-between gap-1">
-            <span class="text-slate-700 truncate">${item.label}</span>
-            <span class="font-bold text-sky-700 shrink-0">${cat6Counts[item.id]} คน</span>
-          </div>
-        `).join('');
+        document.getElementById('dashCat6List').innerHTML = CAT6_ITEMS.map(item => {
+          const isAct = activeDrillFilter && activeDrillFilter.type === 'cat6' && activeDrillFilter.value === item.id;
+          return `
+            <button type="button" data-drill-type="cat6" data-drill-val="${item.id}" data-drill-label="${item.label}" class="drill-trigger w-full text-left p-2 rounded-xl border cursor-pointer hover:border-sky-400 active:scale-[0.98] transition ${isAct ? 'bg-sky-100 border-sky-400 ring-1 ring-sky-300' : 'bg-sky-50/60 border-sky-100'} flex items-center justify-between gap-1">
+              <span class="text-slate-700 truncate">${item.label}</span>
+              <span class="font-bold text-sky-700 shrink-0">${cat6Counts[item.id]} คน</span>
+            </button>
+          `;
+        }).join('');
+
+        document.querySelectorAll('.drill-trigger').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeDrillFilter = {
+              type: btn.dataset.drillType,
+              value: btn.dataset.drillVal,
+              label: btn.dataset.drillLabel
+            };
+            renderDashboard();
+            const sec = document.getElementById('drilldownSection');
+            if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+        });
+        renderDrilldownList(screeningsFiltered);
 
         // Chart data
         const counts = { 'ปกติ/น้อย': 0, 'ปานกลาง': 0, 'เฝ้าระวัง': 0, 'สูง/รุนแรง': 0 };
