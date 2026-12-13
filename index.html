@@ -256,10 +256,17 @@
       <section id="panel-screening" class="tab-panel space-y-4">
         <!-- Client Profile -->
         <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
-          <h2 class="text-sm font-semibold text-slate-800 flex items-center gap-2">
-            <i data-lucide="clipboard-list" class="w-4 h-4 text-emerald-600"></i>
-            ข้อมูลผู้รับบริการ (คัดกรองสุขภาพจิต)
-          </h2>
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h2 class="text-sm font-semibold text-slate-800 flex items-center gap-2">
+              <i data-lucide="clipboard-list" class="w-4 h-4 text-emerald-600"></i>
+              ข้อมูลผู้รับบริการ (คัดกรองสุขภาพจิต)
+            </h2>
+            <button id="btnScanIdCard" type="button" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-900 active:scale-95 transition text-white text-xs font-medium px-3 py-1.5 rounded-xl shadow-sm">
+              <i data-lucide="camera" class="w-3.5 h-3.5 text-emerald-300"></i>
+              <span id="scanIdBtnText">ถ่ายภาพบัตร ปชช.</span>
+            </button>
+            <input id="idCardCameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
+          </div>
           <div class="grid grid-cols-3 gap-2.5">
             <div class="col-span-2">
               <label for="clientName" class="block text-xs font-medium text-slate-600 mb-1">ชื่อ-สกุล / รหัสอ้างอิง</label>
@@ -887,6 +894,10 @@
           <label for="gasApiUrlInput" class="block font-medium text-slate-600 mb-1">ลิงก์ Web App API (สำหรับ Offline PWA ซิงก์ชีต)</label>
           <input id="gasApiUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
         </div>
+        <div>
+          <label for="geminiKeyInput" class="block font-medium text-slate-600 mb-1">Gemini API Key (สำหรับอ่านบัตรประชาชนอัตโนมัติ)</label>
+          <input id="geminiKeyInput" type="password" autocomplete="off" placeholder="วาง AIza... เพื่อเปิดใช้งานอ่านบัตร" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+        </div>
         <div class="flex gap-2 pt-1">
           <button id="btnClearLogo" type="button" class="flex-1 py-2 rounded-xl border border-slate-300 text-slate-600 font-medium">ล้างโลโก้</button>
           <button id="btnSaveLogo" type="button" class="flex-1 py-2 rounded-xl bg-emerald-600 text-white font-semibold">บันทึกการตั้งค่า</button>
@@ -897,6 +908,35 @@
 
   <!-- A4 Printable Area (Hidden on screen, shown on print) -->
   <div id="printArea" class="hidden font-sarabun text-slate-900 bg-white max-w-3xl mx-auto p-2"></div>
+
+  <!-- ID Card Scan Setup / Demo Modal -->
+  <div id="idScanHelpModal" class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3.5 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+          <i data-lucide="camera" class="w-4 h-4 text-emerald-600"></i>
+          <span>ตั้งค่าอ่านบัตรประชาชนอัตโนมัติ</span>
+        </h3>
+        <button id="btnCloseIdScanHelp" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        ยังไม่ได้เชื่อมต่อ <strong>Gemini API Key</strong> สำหรับอ่านภาพบัตรประชาชน สามารถวาง Key เพื่อใช้งานจริงทันที หรือกดทดสอบจำลองการกรอกข้อมูลตัวอย่างได้ครับ
+      </p>
+      <div class="space-y-2.5 text-xs">
+        <input id="quickGeminiKeyInput" type="password" autocomplete="off" placeholder="วาง Gemini API Key (AIza...)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnDemoIdFill" type="button" class="py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50">
+            ทดสอบข้อมูลตัวอย่าง
+          </button>
+          <button id="btnSaveQuickGeminiKey" type="button" class="py-2.5 rounded-xl bg-emerald-600 text-white font-semibold hover:bg-emerald-700">
+            บันทึก Key &amp; ถ่ายใหม่
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Toast Notification -->
   <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 max-w-xs text-center">
@@ -1211,6 +1251,168 @@
           </div>
         `).join('');
       }
+
+      // ID Card Camera Scan & Auto-Fill
+      const idCardInput = document.getElementById('idCardCameraInput');
+      const btnScanIdCard = document.getElementById('btnScanIdCard');
+      const scanIdBtnText = document.getElementById('scanIdBtnText');
+
+      btnScanIdCard.addEventListener('click', () => {
+        idCardInput.value = '';
+        idCardInput.click();
+      });
+
+      function compressImageFile(file, maxDim, quality) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              let w = img.width, h = img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+                else { w = Math.round(w * maxDim / h); h = maxDim; }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+              resolve(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.onerror = reject;
+            img.src = reader.result;
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function applyIdCardResult(res) {
+        scanIdBtnText.textContent = 'ถ่ายภาพบัตร ปชช.';
+        btnScanIdCard.disabled = false;
+        if (!res || !res.ok || !res.data) {
+          showToast((res && res.error) ? res.error : 'ไม่สามารถอ่านบัตรได้ กรุณากรอกเอง');
+          return;
+        }
+        const d = res.data;
+        if (d.fullName) document.getElementById('clientName').value = d.fullName;
+        if (d.age) document.getElementById('clientAge').value = d.age;
+        if (d.tambon && TAMBONS_TSY.includes(d.tambon)) {
+          document.getElementById('clientTambon').value = d.tambon;
+        }
+        showToast('อ่านข้อมูลบัตรประชาชนเข้าฟอร์มเรียบร้อย');
+      }
+
+      const idScanHelpModal = document.getElementById('idScanHelpModal');
+      document.getElementById('btnCloseIdScanHelp').addEventListener('click', () => {
+        idScanHelpModal.classList.add('hidden');
+        idScanHelpModal.classList.remove('flex');
+      });
+      document.getElementById('btnDemoIdFill').addEventListener('click', () => {
+        idScanHelpModal.classList.add('hidden');
+        idScanHelpModal.classList.remove('flex');
+        applyIdCardResult({
+          ok: true,
+          data: { fullName: 'นายสมหมาย ใจสู้ (ตัวอย่าง)', age: 64, tambon: 'ต.แม่ต้าน' }
+        });
+      });
+      document.getElementById('btnSaveQuickGeminiKey').addEventListener('click', () => {
+        const k = document.getElementById('quickGeminiKeyInput').value.trim();
+        if (!k) {
+          showToast('กรุณาวาง Gemini API Key ก่อนบันทึก');
+          return;
+        }
+        try { localStorage.setItem(GEMINI_KEY_STORAGE, k); } catch (err) {}
+        idScanHelpModal.classList.add('hidden');
+        idScanHelpModal.classList.remove('flex');
+        showToast('บันทึก Gemini API Key แล้ว กดถ่ายภาพบัตรได้เลย');
+      });
+
+      async function fetchWithTimeout(url, options, ms) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), ms);
+        try {
+          return await fetch(url, Object.assign({}, options, { signal: ctrl.signal }));
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      async function extractIdCardDirectBrowser(dataUrl, apiKey) {
+        const cleanBase64 = dataUrl.replace(/^data:[^;]+;base64,/, '');
+        const prompt = [
+          'อ่านข้อมูลจากภาพถ่ายบัตรประชาชนไทยนี้ ตอบเป็น JSON เท่านั้น:',
+          '{ "fullName": "คำนำหน้าชื่อ ชื่อ นามสกุล", "age": ตัวเลขอายุถึง พ.ศ. 2569 (integer หรือ 0), "tambon": "ชื่อตำบล เช่น ต.แม่ต้าน หรือว่างถ้าไม่อยู่ใน 6 ตำบล อ.ท่าสองยาง" }'
+        ].join('\n');
+        const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + encodeURIComponent(apiKey);
+        const resp = await fetchWithTimeout(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: prompt },
+                { inlineData: { mimeType: 'image/jpeg', data: cleanBase64 } }
+              ]
+            }],
+            generationConfig: {
+              responseMimeType: 'application/json',
+              temperature: 0.1,
+              thinkingConfig: { thinkingLevel: 'low' }
+            }
+          })
+        }, 15000);
+        const json = await resp.json();
+        if (json && json.error) {
+          return { ok: false, error: 'Gemini Error: ' + (json.error.message || resp.status) };
+        }
+        const parts = (json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts) || [];
+        const textPart = parts.find(p => p.text && !p.thought) || parts[parts.length - 1];
+        const rawText = textPart && textPart.text ? String(textPart.text).trim() : '';
+        if (!rawText) return { ok: false, error: 'อ่านข้อความจากบัตรไม่สำเร็จ' };
+        const cleanJson = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+        return { ok: true, data: JSON.parse(cleanJson) };
+      }
+
+      idCardInput.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        scanIdBtnText.textContent = 'กำลังอ่านบัตร...';
+        btnScanIdCard.disabled = true;
+        try {
+          const dataUrl = await compressImageFile(file, 768, 0.65);
+          const localKey = getGeminiKey();
+          if (localKey && navigator.onLine) {
+            const res = await extractIdCardDirectBrowser(dataUrl, localKey);
+            applyIdCardResult(res);
+          } else if (typeof google !== 'undefined' && google.script && google.script.run) {
+            const gasTimeout = setTimeout(() => {
+              applyIdCardResult({ ok: false, error: 'หมดเวลาการเชื่อมต่อ (15 วิ) กรุณาลองใหม่หรือกรอกเอง' });
+            }, 15000);
+            google.script.run
+              .withSuccessHandler((res) => { clearTimeout(gasTimeout); applyIdCardResult(res); })
+              .withFailureHandler(() => { clearTimeout(gasTimeout); applyIdCardResult({ ok: false, error: 'เชื่อมต่อระบบอ่านบัตรไม่สำเร็จ' }); })
+              .extractIdCardWithGemini(dataUrl, 'image/jpeg');
+          } else if (getGasApiUrl() && navigator.onLine) {
+            const resp = await fetchWithTimeout(getGasApiUrl(), {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'scanIdCard', data: { base64: dataUrl, mimeType: 'image/jpeg' } })
+            }, 15000);
+            const json = await resp.json();
+            applyIdCardResult(json);
+          } else {
+            idScanHelpModal.classList.remove('hidden');
+            idScanHelpModal.classList.add('flex');
+          }
+        } catch (err) {
+          const msg = err && err.name === 'AbortError' ? 'การเชื่อมต่อช้าเกิน 15 วินาที กรุณาลองใหม่' : 'ไม่สามารถประมวลผลภาพได้';
+          applyIdCardResult({ ok: false, error: msg });
+        } finally {
+          scanIdBtnText.textContent = 'ถ่ายภาพบัตร ปชช.';
+          btnScanIdCard.disabled = false;
+        }
+      });
 
       // Screening Sub-tabs
       const toolBtns = document.querySelectorAll('.tool-tab-btn');
@@ -1938,6 +2140,7 @@
       const LOGO_STORAGE_KEY = 'mcatt_logo_data_2569';
       const BRAND_STORAGE_KEY = 'mcatt_brand_settings_2569';
       const GAS_API_KEY = 'mcatt_gas_api_url_2569';
+      const GEMINI_KEY_STORAGE = 'mcatt_gemini_api_key_2569';
       const QUEUE_KEY = 'mcatt_offline_queue_2569';
 
       function getBrandSettings() {
@@ -1960,6 +2163,9 @@
 
       function getGasApiUrl() {
         try { return localStorage.getItem(GAS_API_KEY) || ''; } catch (e) { return ''; }
+      }
+      function getGeminiKey() {
+        try { return localStorage.getItem(GEMINI_KEY_STORAGE) || ''; } catch (e) { return ''; }
       }
 
       function getOfflineQueue() {
@@ -2020,6 +2226,7 @@
         document.getElementById('brandEventInput').value = brand.eventTitle;
         document.getElementById('newPasscodeInput').value = '';
         document.getElementById('gasApiUrlInput').value = getGasApiUrl();
+        document.getElementById('geminiKeyInput').value = getGeminiKey();
         document.getElementById('logoUrlInput').value = getSavedLogo().startsWith('http') ? getSavedLogo() : '';
         logoModal.classList.remove('hidden');
         logoModal.classList.add('flex');
@@ -2079,6 +2286,9 @@
           localStorage.setItem(BRAND_STORAGE_KEY, JSON.stringify({ title, subtitle, eventTitle, passcode }));
           if (apiUrl) localStorage.setItem(GAS_API_KEY, apiUrl);
           else localStorage.removeItem(GAS_API_KEY);
+          const gKey = document.getElementById('geminiKeyInput').value.trim();
+          if (gKey) localStorage.setItem(GEMINI_KEY_STORAGE, gKey);
+          else localStorage.removeItem(GEMINI_KEY_STORAGE);
         } catch (err) {}
         const url = document.getElementById('logoUrlInput').value.trim();
         if (url) {
